@@ -812,6 +812,12 @@
         </div>
 
         <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Google Drive folder (files → progress)</label>
+          <input type="text" id="project-drive" placeholder="https://drive.google.com/drive/folders/…"
+            class="w-full px-3.5 py-2 bg-zinc-50 dark:bg-zinc-950/90 border border-zinc-200 dark:border-white/10 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">Asset / Reference Link (Optional)</label>
           <input type="url" id="project-link" placeholder="https://drive.google.com/... o Figma link"
             class="w-full px-3.5 py-2 bg-zinc-50 dark:bg-zinc-950/90 border border-zinc-200 dark:border-white/10 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -934,6 +940,8 @@
 
     // [English, Filipino, ...other source spellings that should translate too]
     const I18N = [
+      ['Google Drive folder (files → progress)', 'Google Drive folder (files → progress)'],
+      ['GitHub repo (auto progress)', 'GitHub repo (kusang progress)'],
       // header & summary
       ['Real-Time Project Workspace', 'Real-Time na Project Workspace', 'Real-Time Molecular Workspace'],
       ['📲 Install App', '📲 I-install ang App'],
@@ -2730,6 +2738,7 @@
       const now = Date.now();
       projects.forEach(p => { const g = _sig(p); const old = _projSig.get(p.id); if (old !== undefined && old !== g && !(p.updatedAt > now - 1500)) p.updatedAt = now; _projSig.set(p.id, g); });
     }
+    function driveFolderId(v) { v = String(v || '').trim(); const m = v.match(/folders\/([A-Za-z0-9_-]{10,})/) || v.match(/[?&]id=([A-Za-z0-9_-]{10,})/); return m ? m[1] : (/^[A-Za-z0-9_-]{10,}$/.test(v) ? v : ''); }
     function save() {
       stampChanged();
       localStorage.setItem('pulse_atom_projects_v3', JSON.stringify(projects));
@@ -2877,11 +2886,13 @@
         document.getElementById('progress-val').textContent = (p.progress ?? 0) + '%';
         document.getElementById('project-link').value = p.link || '';
         document.getElementById('project-repo').value = p.repo || '';
+        document.getElementById('project-drive').value = p.drive || '';
         document.getElementById('project-notes').value = p.notes || '';
         modalSubtasks = Array.isArray(p.subtasks) ? JSON.parse(JSON.stringify(p.subtasks)) : [];
       } else {
         document.getElementById('modal-title').textContent = 'New Project Atom';
         document.getElementById('project-id').value = '';
+        ['project-repo', 'project-drive'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
         document.getElementById('progress-val').textContent = '0%';
         modalSubtasks = [];
       }
@@ -2917,6 +2928,7 @@
         date: document.getElementById('project-date').value,
         link: document.getElementById('project-link').value.trim(),
         repo: document.getElementById('project-repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''),
+        drive: driveFolderId(document.getElementById('project-drive').value),
         notes: document.getElementById('project-notes').value.trim(),
         subtasks: modalSubtasks,
         updatedAt: Date.now()
@@ -3030,6 +3042,7 @@
                 ${p.category ? `<span class="text-[10px] font-semibold bg-zinc-100 dark:bg-white/5 text-zinc-500 dark:text-zinc-400 px-2 py-0.5 rounded-md">${escapeHtml(p.category)}</span>` : ''}
                 ${p.link ? `<a href="${escapeHtml(p.link)}" target="_blank" rel="noopener" class="text-[10px] font-bold bg-cyan-500/15 text-cyan-400 px-2 py-0.5 rounded-md hover:underline">🔗 Open Link</a>` : ''}
                 ${p.repo ? `<a href="https://github.com/${escapeHtml(p.repo)}" target="_blank" rel="noopener" data-noi18n class="text-[10px] font-bold bg-zinc-500/15 text-zinc-300 px-2 py-0.5 rounded-md hover:underline">🐙 ${escapeHtml(p.repo.split('/').pop())}</a>` : ''}
+                ${p.drive ? `<a href="https://drive.google.com/drive/folders/${encodeURIComponent(p.drive)}" target="_blank" rel="noopener" data-noi18n class="text-[10px] font-bold bg-emerald-500/15 text-emerald-300 px-2 py-0.5 rounded-md hover:underline">📁 Drive</a>` : ''}
               </div>
               <div class="flex items-center gap-1">
                 <button onclick="openModal('${p.id}')" class="p-1 text-zinc-400 hover:text-cyan-400 text-xs font-semibold">Edit</button>
@@ -3521,7 +3534,7 @@
     let aiBusy = false;
     let aiUnread = 0;
 
-    const APP_NAMES = { lu: 'Lu', lulu: 'Lu', miya: 'Miya', marcus: 'MARCUS', all: 'All', claude: 'Claude', gemini: 'Gemini', github: 'GitHub' };
+    const APP_NAMES = { lu: 'Lu', lulu: 'Lu', miya: 'Miya', marcus: 'MARCUS', all: 'All', claude: 'Claude', gemini: 'Gemini', github: 'GitHub', gdrive: 'Google Drive' };
     const APP_COLORS = { lu: '#22d3ee', lulu: '#22d3ee', miya: '#f472b6', claude: '#f59e0b', gemini: '#60a5fa' };
     const appName = a => APP_NAMES[(a || '').toLowerCase()] || a;
 
@@ -3926,7 +3939,7 @@ ${extra || ''}`;
       const data = {
         updated: new Date().toISOString(),
         projects: projects.map(p => ({
-          name: p.name, category: p.category, status: p.status, progress: p.progress ?? 0, priority: p.priority,
+          name: p.name, category: p.category, status: p.status, repo: p.repo || null, drive: p.drive || null, progress: p.progress ?? 0, priority: p.priority,
           due: p.date || null, hours: +(projectTimeMs(p) / 3600000).toFixed(2), timer_running: !!p.timerStart,
           open_steps: (p.subtasks || []).filter(s => !s.done).map(s => s.text).slice(0, 8),
           last_log: ((p.worklog || []).slice(-1)[0] || {}).summary || null
@@ -3951,9 +3964,9 @@ ${extra || ''}`;
         for (const m of rows) {
           hubLastId = Math.max(hubLastId, m.id);
           hubInbox.push(m); hubInbox = hubInbox.slice(-50);
-          if (m.kind === 'project_update' || m.from_app === 'github') {
+          if (m.kind === 'project_update' || m.from_app === 'github' || m.from_app === 'gdrive') {
             const ok = applyHubEvent(m);
-            aiMsgs.push({ role: 'action', text: `${m.from_app === 'github' ? '🐙' : '📡'} **${appName(m.from_app)}**: ${String(m.body).slice(0, 160)}${ok ? '' : ' (no matching project)'}`, t: Date.now() });
+            aiMsgs.push({ role: 'action', text: `${m.from_app === 'github' ? '🐙' : m.from_app === 'gdrive' ? '📁' : '📡'} **${appName(m.from_app)}**: ${String(m.body).slice(0, 160)}${ok ? '' : ' (no matching project)'}`, t: Date.now() });
             continue;
           }
           aiMsgs.push({ role: 'app', from: m.from_app, text: m.body, kind: m.kind, t: Date.now() });
