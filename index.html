@@ -445,6 +445,8 @@
         <div class="nx-win" style="padding-top:6px;padding-bottom:6px">
           <button class="nx-btn" onclick="switchTab('molecule')">◉ Graph</button>
           <button class="nx-btn on">🧠 Brain</button>
+          <button class="nx-btn" id="fx-bolt" onclick="toggleBrFx('bolt')" title="Lightning on/off">⚡ <span data-noi18n>ON</span></button>
+          <button class="nx-btn" id="fx-atom" onclick="toggleBrFx('atom')" title="Atom on/off">⚛️ <span data-noi18n>ON</span></button>
           <span class="ml-auto" id="br-route">0 tasks routed</span>
         </div>
         <div class="br-body" id="br-body">
@@ -4419,6 +4421,24 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
       return [mk(0.35, 0.0, 1.3, 2, 1500), mk(1.15, 1.05, 1.36, 1, 1150), mk(1.15, -1.05, 1.24, 1, 1300)];
     })();
     let brArcs = [], brZapT = 0, brZapBoost = 0;
+    let brFx = { bolt: true, atom: true };
+    try { brFx = Object.assign(brFx, JSON.parse(localStorage.getItem('marcus_fx') || '{}')); } catch (e) {}
+    function renderBrFx() {
+      [['bolt', 'fx-bolt'], ['atom', 'fx-atom']].forEach(([k, id]) => {
+        const b = document.getElementById(id); if (!b) return;
+        b.classList.toggle('on', !!brFx[k]);
+        b.querySelector('span').textContent = brFx[k] ? 'ON' : 'OFF';
+        b.style.opacity = brFx[k] ? '1' : '0.55';
+      });
+    }
+    function toggleBrFx(k) {
+      brFx[k] = !brFx[k];
+      if (!brFx.bolt) brArcs = [];
+      localStorage.setItem('marcus_fx', JSON.stringify(brFx));
+      renderBrFx();
+      showToast((k === 'bolt' ? '⚡ ' + L('Lightning', 'Kidlat') : '⚛️ Atom') + ': ' + (brFx[k] ? 'ON' : 'OFF'));
+    }
+    setTimeout(renderBrFx, 0);
     function brZap(ms = 1600) { brZapBoost = performance.now() + ms; }
     function brBolt(x0, y0, x1, y1, seed) {
       let r = (Math.floor(seed) % 2147483646) + 1; const rnd = () => ((r = r * 16807 % 2147483647) / 2147483647) - 0.5;
@@ -4518,7 +4538,7 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
       // ---------- outer atom: 3 tilted electron orbits that turn with the globe ----------
       const rot3 = (x, y, z) => { const x1 = x * cY - z * sY, z1 = z * cY + x * sY; const y2 = y * cX - z1 * sX, z2 = z1 * cX + y * sX; return [cx + x1 * R, cy + y2 * R, z2]; };
       const elec = [];
-      BR_ORBITS.forEach((o, k) => {
+      if (brFx.atom) BR_ORBITS.forEach((o, k) => {
         const ring = [];
         for (let i = 0; i <= 64; i++) { const t = i / 64 * 6.283; ring.push(rot3(o.r * (Math.cos(t) * o.u[0] + Math.sin(t) * o.v[0]), o.r * (Math.cos(t) * o.u[1] + Math.sin(t) * o.v[1]), o.r * (Math.cos(t) * o.u[2] + Math.sin(t) * o.v[2]))); }
         const c = acc[k % acc.length] || gold;
@@ -4538,7 +4558,7 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
       });
 
       // ---------- electric arcs: across the globe and out to the electrons ----------
-      if (now - brZapT > (brZapBoost > now ? 60 : 170)) {
+      if (brFx.bolt && now - brZapT > (brZapBoost > now ? 60 : 170)) {
         brZapT = now;
         const front = P.map((v, i) => [v, i]).filter(([v]) => v[2] > 0.15);
         if (front.length > 4) {
@@ -4549,7 +4569,7 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
         }
       }
       brArcs = brArcs.filter(z => now - z.born < z.life);
-      if (brArcs.length) {
+      if (brFx.bolt && brArcs.length) {
         ctx.globalCompositeOperation = 'lighter';
         brArcs.forEach(z => {
           const A = P[z.a]; let B;
