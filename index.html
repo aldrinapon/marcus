@@ -147,7 +147,9 @@
     .br-body { position:relative; display:flex; flex-direction:column; min-height:520px; }
     #br-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
     .br-col { position:relative; z-index:1; }
-    .br-mid { order:1; height:340px; }
+    .br-mid { order:1; height:340px; touch-action:none; cursor:grab; }
+    .br-mid.drag { cursor:grabbing; }
+    .br-mid-hint { position:absolute; left:0; right:0; bottom:6px; text-align:center; font-size:9.5px; color:#57534e; pointer-events:none; }
     .br-stack { order:2; padding:8px 0 6px; border-top:1px solid rgba(255,255,255,.08); }
     .br-lanes { order:3; padding:8px 0 10px; border-top:1px solid rgba(255,255,255,.08); }
     @media (min-width:768px) {
@@ -449,7 +451,7 @@
             <p class="br-hint">Every open step · highest score on top</p>
             <div id="br-stack-list"></div>
           </div>
-          <div class="br-col br-mid" id="br-mid"></div>
+          <div class="br-col br-mid" id="br-mid"><span class="br-mid-hint" id="br-mid-hint">Drag = ikot · Scroll / pinch = zoom · Double-tap = reset</span></div>
           <div class="br-col br-lanes">
             <div class="nx-side-head"><span>Project Lanes</span><span>open</span></div>
             <div id="br-lane-list"></div>
@@ -1085,6 +1087,7 @@
       ['Every open step · highest score on top', 'Bawat bukas na hakbang · pinakamataas na score sa taas'],
       ["Thinking is MARCUS's job · doing is yours", 'Si MARCUS ang mag-iisip · ikaw ang gagawa'],
       ['YOUR YES FIRST', 'OO MO MUNA'], ['nothing changes without your yes', 'walang magbabago nang walang OO mo'],
+      ['Drag = rotate · Scroll / pinch = zoom · Double-tap = reset', 'I-drag = ikot · Scroll / pinch = zoom · Double-tap = reset', 'Drag = ikot · Scroll / pinch = zoom · Double-tap = reset'],
       ['7 days', '7 araw'], ['All time', 'Lahat'], ['HOURS / PROJECT', 'ORAS / PROJECT'],
       ['◆ TASKS → PRIORITY → PROJECTS · ONE BRAIN', '◆ GAWAIN → PRIORITY → PROJECT · ISANG UTAK']
     ];
@@ -4336,6 +4339,45 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
     }
     const BR_GLOBE = icosphere(2);
     const BR_DUST = Array.from({ length: 140 }, () => { const u = Math.random() * 2 - 1, th = Math.random() * 6.283, r = Math.cbrt(Math.random()) * 0.85, s = Math.sqrt(1 - u * u); return [r * s * Math.cos(th), r * u, r * s * Math.sin(th)]; });
+    const brRot = { ay: 0, ax: 0.35, vy: 0.0007, vx: 0, zoom: 1, drag: null, last: 0, pinch: null };
+    (function brInput() {
+      const el = document.getElementById('br-mid');
+      if (!el) return;
+      const pts = new Map();
+      el.addEventListener('pointerdown', e => {
+        el.setPointerCapture(e.pointerId);
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts.size === 2) {
+          const [a, b] = [...pts.values()];
+          brRot.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: brRot.zoom }; brRot.drag = null; return;
+        }
+        brRot.drag = { x: e.clientX, y: e.clientY, t: performance.now() };
+        brRot.vy = 0; brRot.vx = 0; el.classList.add('drag');
+      });
+      el.addEventListener('pointermove', e => {
+        if (!pts.has(e.pointerId)) return;
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (brRot.pinch && pts.size >= 2) {
+          const [a, b] = [...pts.values()];
+          brRot.zoom = Math.max(0.5, Math.min(2.2, brRot.pinch.z * (Math.hypot(a.x - b.x, a.y - b.y) || 1) / brRot.pinch.d)); return;
+        }
+        const d = brRot.drag; if (!d) return;
+        const now = performance.now(), dt = Math.max(1, now - d.t);
+        const dx = e.clientX - d.x, dy = e.clientY - d.y;
+        brRot.ay += dx * 0.008; brRot.ax = Math.max(-1.4, Math.min(1.4, brRot.ax + dy * 0.008));
+        brRot.vy = dx * 0.008 / dt; brRot.vx = dy * 0.008 / dt;
+        d.x = e.clientX; d.y = e.clientY; d.t = now;
+      });
+      const end = e => {
+        pts.delete(e.pointerId);
+        if (pts.size < 2) brRot.pinch = null;
+        if (!pts.size) { brRot.drag = null; el.classList.remove('drag'); }
+      };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+      el.addEventListener('wheel', e => { e.preventDefault(); brRot.zoom = Math.max(0.5, Math.min(2.2, brRot.zoom * Math.exp(-e.deltaY * 0.0015))); }, { passive: false });
+      el.addEventListener('dblclick', () => { brRot.zoom = 1; brRot.ax = 0.35; brRot.vy = 0.0007; brRot.vx = 0; });
+    })();
     const brCanvas = document.getElementById('br-canvas');
     const brCtx = brCanvas ? brCanvas.getContext('2d') : null;
 
@@ -4353,7 +4395,7 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
       ctx.clearRect(0, 0, br.width, br.height);
       const mid = document.getElementById('br-mid').getBoundingClientRect();
       const cx = mid.left - br.left + mid.width / 2, cy = mid.top - br.top + mid.height / 2;
-      const R = Math.max(60, Math.min(mid.width, mid.height) * 0.36);
+      const R = Math.max(40, Math.min(mid.width, mid.height) * 0.36 * brRot.zoom);
       const acc = PALETTES[currentPaletteKey].accents;
       const gold = currentPaletteKey === 'gold' ? acc[0] : '#f5c26b';
       const wide = br.width >= 768;
@@ -4400,7 +4442,12 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
       }
 
       // globe
-      const ay = now / 9000, ax = 0.35 + Math.sin(now / 7000) * 0.12;
+      const dtf = Math.min(50, now - (brRot.last || now)); brRot.last = now;
+      if (!brRot.drag) {
+        brRot.ay += brRot.vy * dtf; brRot.ax = Math.max(-1.4, Math.min(1.4, brRot.ax + brRot.vx * dtf));
+        brRot.vy += (0.0007 - brRot.vy) * 0.02; brRot.vx *= 0.94;   // ease back to a gentle auto-spin
+      }
+      const ay = brRot.ay, ax = brRot.ax;
       const cY = Math.cos(ay), sY = Math.sin(ay), cX = Math.cos(ax), sX = Math.sin(ax);
       const P = BR_GLOBE.V.map(([x, y, z]) => { const x1 = x * cY - z * sY, z1 = z * cY + x * sY; const y2 = y * cX - z1 * sX, z2 = z1 * cX + y * sX; return [cx + x1 * R, cy + y2 * R, z2]; });
       ctx.globalCompositeOperation = 'lighter';
