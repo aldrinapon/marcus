@@ -607,6 +607,8 @@
             <button onclick="hubTestSend()" class="px-3.5 py-2.5 bg-zinc-200/80 dark:bg-white/10 text-xs font-bold rounded-xl">Send test</button>
           </div>
           <p id="hub-status" class="text-[11px] text-zinc-400 font-medium">Hub: not set up</p>
+          <p id="cloud-status" class="text-[11px] text-zinc-400 font-medium">☁️ Cloud projects: connect the hub</p>
+          <p class="text-[11px] text-zinc-500 pt-1">🐙 GitHub auto-progress: on. Every commit to your repos shows up here. Write <b>done: …</b> or <b>next: …</b> in a commit message to tick or add a step.</p>
         </div>
 
         <div class="space-y-2 pt-3 border-t border-zinc-200 dark:border-white/10">
@@ -801,6 +803,12 @@
           <input type="range" id="project-progress" min="0" max="100" step="5" value="0"
             oninput="document.getElementById('progress-val').textContent = this.value + '%'"
             class="w-full accent-indigo-500 cursor-pointer">
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">GitHub repo (auto progress)</label>
+          <input type="text" id="project-repo" placeholder="aldrinapon/my-repo"
+            class="w-full px-3.5 py-2 bg-zinc-50 dark:bg-zinc-950/90 border border-zinc-200 dark:border-white/10 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
 
         <div>
@@ -2716,12 +2724,20 @@
       localStorage.setItem('pulse_theme', isDark ? 'dark' : 'light');
     }
 
+    const _projSig = new Map();
+    function _sig(p) { const c = Object.assign({}, p); delete c.updatedAt; return JSON.stringify(c); }
+    function stampChanged() {
+      const now = Date.now();
+      projects.forEach(p => { const g = _sig(p); const old = _projSig.get(p.id); if (old !== undefined && old !== g && !(p.updatedAt > now - 1500)) p.updatedAt = now; _projSig.set(p.id, g); });
+    }
     function save() {
+      stampChanged();
       localStorage.setItem('pulse_atom_projects_v3', JSON.stringify(projects));
       render();
       if (currentTab === 'molecule') buildMoleculeGraph();
       pushStateToCloud(false);
       if (typeof hubSchedulePublish === 'function') hubSchedulePublish();
+      if (typeof cloudSchedulePush === 'function' && hubReady()) cloudSchedulePush();
       if (typeof renderAI === 'function') renderAI();
     }
 
@@ -2860,6 +2876,7 @@
         document.getElementById('project-progress').value = p.progress ?? 0;
         document.getElementById('progress-val').textContent = (p.progress ?? 0) + '%';
         document.getElementById('project-link').value = p.link || '';
+        document.getElementById('project-repo').value = p.repo || '';
         document.getElementById('project-notes').value = p.notes || '';
         modalSubtasks = Array.isArray(p.subtasks) ? JSON.parse(JSON.stringify(p.subtasks)) : [];
       } else {
@@ -2899,6 +2916,7 @@
         progress,
         date: document.getElementById('project-date').value,
         link: document.getElementById('project-link').value.trim(),
+        repo: document.getElementById('project-repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''),
         notes: document.getElementById('project-notes').value.trim(),
         subtasks: modalSubtasks,
         updatedAt: Date.now()
@@ -2938,6 +2956,7 @@
       if (confirm('Burahin ang project atom na ito?')) {
         const gone = projects.find(p => p.id === id);
         if (gone) pulseLog('delete', gone.name);
+        markDeleted([id]);
         projects = projects.filter(p => p.id !== id);
         save();
       }
@@ -3010,6 +3029,7 @@
                 <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${priorityBadge(p.priority)}">${escapeHtml(p.priority || 'Medium')}</span>
                 ${p.category ? `<span class="text-[10px] font-semibold bg-zinc-100 dark:bg-white/5 text-zinc-500 dark:text-zinc-400 px-2 py-0.5 rounded-md">${escapeHtml(p.category)}</span>` : ''}
                 ${p.link ? `<a href="${escapeHtml(p.link)}" target="_blank" rel="noopener" class="text-[10px] font-bold bg-cyan-500/15 text-cyan-400 px-2 py-0.5 rounded-md hover:underline">🔗 Open Link</a>` : ''}
+                ${p.repo ? `<a href="https://github.com/${escapeHtml(p.repo)}" target="_blank" rel="noopener" data-noi18n class="text-[10px] font-bold bg-zinc-500/15 text-zinc-300 px-2 py-0.5 rounded-md hover:underline">🐙 ${escapeHtml(p.repo.split('/').pop())}</a>` : ''}
               </div>
               <div class="flex items-center gap-1">
                 <button onclick="openModal('${p.id}')" class="p-1 text-zinc-400 hover:text-cyan-400 text-xs font-semibold">Edit</button>
@@ -3140,6 +3160,7 @@
 
     function clearAll() {
       if (confirm('Sigurado ka bang buburahin ang LAHAT ng projects?')) {
+        markDeleted(projects.map(p => p.id));
         projects = [];
         save();
       }
@@ -3500,7 +3521,7 @@
     let aiBusy = false;
     let aiUnread = 0;
 
-    const APP_NAMES = { lu: 'Lu', lulu: 'Lu', miya: 'Miya', marcus: 'MARCUS', all: 'All', claude: 'Claude', gemini: 'Gemini' };
+    const APP_NAMES = { lu: 'Lu', lulu: 'Lu', miya: 'Miya', marcus: 'MARCUS', all: 'All', claude: 'Claude', gemini: 'Gemini', github: 'GitHub' };
     const APP_COLORS = { lu: '#22d3ee', lulu: '#22d3ee', miya: '#f472b6', claude: '#f59e0b', gemini: '#60a5fa' };
     const appName = a => APP_NAMES[(a || '').toLowerCase()] || a;
 
@@ -3930,6 +3951,11 @@ ${extra || ''}`;
         for (const m of rows) {
           hubLastId = Math.max(hubLastId, m.id);
           hubInbox.push(m); hubInbox = hubInbox.slice(-50);
+          if (m.kind === 'project_update' || m.from_app === 'github') {
+            const ok = applyHubEvent(m);
+            aiMsgs.push({ role: 'action', text: `${m.from_app === 'github' ? '🐙' : '📡'} **${appName(m.from_app)}**: ${String(m.body).slice(0, 160)}${ok ? '' : ' (no matching project)'}`, t: Date.now() });
+            continue;
+          }
           aiMsgs.push({ role: 'app', from: m.from_app, text: m.body, kind: m.kind, t: Date.now() });
           pulseLog('hub', `${appName(m.from_app)}: ${String(m.body).slice(0, 60)}`);
           if (!aiPanelOpen()) { aiUnread++; }
@@ -4199,6 +4225,8 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
         if (ok === false) { hubStatus('⚠️ Mali ang hub key, o hindi pa na-run ang SQL'); return; }
         hubStatus('🟢 Hub connected');
         showToast('🔗 Hub connected');
+        cloudPull(true).then(() => cloudSchedulePush(300));
+        fetchMiyaStats();
       } catch (e) { hubStatus('⚠️ Hindi ma-reach ang Supabase URL'); }
     }
     async function hubCopySQL() { showToast((await copyText(hubSQL())) ? '📋 SQL copied' : 'Copy failed'); }
@@ -4593,12 +4621,193 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
         [L('TOP TASK', 'UNAHIN'), top ? `${top.text.slice(0, 26)} (${top.score})` : '—', '#fb923c'],
         [L('TIMER', 'TIMER'), run ? `${run.name.slice(0, 18)} ${fmtClock(projectTimeMs(run))}` : L('off', 'off'), run ? '#fb7185' : '#a8a29e'],
         ['AI', aiCfg.key ? L('on', 'on') : L('off', 'off'), aiCfg.key ? '#34d399' : '#a8a29e'],
-        ['HUB', hubReady() ? L('on', 'on') : L('off', 'off'), hubReady() ? '#34d399' : '#a8a29e']
+        ['HUB', hubReady() ? L('on', 'on') : L('off', 'off'), hubReady() ? '#34d399' : '#a8a29e'],
+        ...(miyaStats && typeof miyaStats === 'object' ? Object.entries(miyaStats).filter(([k, v]) => v !== null && typeof v !== 'object').slice(0, 4).map(([k, v]) => ['MIYA ' + k.replace(/_/g, ' ').toUpperCase(), v, '#f472b6']) : [])
       ];
       const html = items.map(([k, v, c]) => `<span class="tk-item">${k} <b style="color:${c}" data-noi18n>${escapeHtml(String(v))}</b></span>`).join('');
       el.innerHTML = html + html;
     }
     setInterval(() => { renderTicker(); if (currentTab === 'brain') { renderAutopsy(); } }, 30000);
+
+
+    // =========================================================================
+    // 10. CLOUD PROJECTS (one list on every device) + GITHUB / LULU / MIYA EVENTS
+    // =========================================================================
+    let tombs = {};
+    try { tombs = JSON.parse(localStorage.getItem('marcus_tomb') || '{}'); } catch (e) {}
+    let cloudSeen = localStorage.getItem('marcus_cloud_seen') || '';
+    let cloudBusy = false, cloudDirty = false, cloudTimer = null;
+    let miyaStats = null;
+
+    function markDeleted(ids) {
+      const t = Date.now();
+      ids.forEach(id => { tombs[id] = t; });
+      localStorage.setItem('marcus_tomb', JSON.stringify(tombs));
+    }
+
+    // merge remote into local; returns true when local changed
+    function mergeProjects(remote, remoteTombs) {
+      let changed = false;
+      Object.entries(remoteTombs || {}).forEach(([id, t]) => { if (!tombs[id] || tombs[id] < t) tombs[id] = t; });
+      const byId = new Map(projects.map(p => [p.id, p]));
+      (remote || []).forEach(r => {
+        if (tombs[r.id] && tombs[r.id] >= (r.updatedAt || 0)) return;
+        const l = byId.get(r.id);
+        if (!l) { projects.push(r); byId.set(r.id, r); changed = true; }
+        else if ((r.updatedAt || 0) > (l.updatedAt || 0)) { Object.keys(l).forEach(k => delete l[k]); Object.assign(l, r); changed = true; }
+      });
+      const before = projects.length;
+      projects = projects.filter(p => !(tombs[p.id] && tombs[p.id] >= (p.updatedAt || 0)));
+      if (projects.length !== before) changed = true;
+      localStorage.setItem('marcus_tomb', JSON.stringify(tombs));
+      projects.forEach(p => _projSig.set(p.id, _sig(p)));
+      return changed;
+    }
+
+    function cloudStatus(t) {
+      const el = document.getElementById('cloud-status');
+      if (el) el.textContent = t;
+    }
+
+    async function cloudPull(force) {
+      if (!hubReady() || cloudBusy) return false;
+      try {
+        const r = await fetch(`${hubCfg.url}/rest/v1/hub_state?app=eq.marcus_projects&select=updated_at,data`, { headers: hubHeaders() });
+        if (!r.ok) { cloudStatus('☁️ ' + L('Cloud error', 'Cloud error') + ' ' + r.status); return false; }
+        const row = (await r.json())[0];
+        if (!row) { cloudStatus('☁️ ' + L('Cloud ready — first upload pending', 'Handa ang cloud — ia-upload pa lang')); if (projects.length) cloudSchedulePush(300); return false; }
+        if (!force && row.updated_at === cloudSeen) return false;
+        cloudSeen = row.updated_at; localStorage.setItem('marcus_cloud_seen', cloudSeen);
+        const changed = mergeProjects((row.data || {}).projects, (row.data || {}).deleted);
+        if (changed) {
+          localStorage.setItem('pulse_atom_projects_v3', JSON.stringify(projects));
+          render();
+          if (currentTab === 'molecule') buildMoleculeGraph();
+        }
+        cloudStatus('☁️ ' + L('Synced', 'Naka-sync') + ' · ' + new Date().toLocaleTimeString(LOC(), { hour: 'numeric', minute: '2-digit', second: '2-digit' }));
+        // if we hold newer items than the cloud, send them up
+        const remoteIds = new Map(((row.data || {}).projects || []).map(p => [p.id, p.updatedAt || 0]));
+        if (projects.some(p => !remoteIds.has(p.id) || (p.updatedAt || 0) > remoteIds.get(p.id))) cloudDirty = true;
+        if (cloudDirty) cloudSchedulePush(300);
+        return changed;
+      } catch (e) { cloudStatus('☁️ ' + L('Offline', 'Offline')); return false; }
+    }
+
+    async function cloudPush() {
+      if (!hubReady()) return;
+      if (cloudBusy) { cloudSchedulePush(800); return; }
+      cloudBusy = true;
+      try {
+        cloudBusy = false; await cloudPull(true); cloudBusy = true;   // merge first so we never overwrite newer work
+        const now = new Date().toISOString();
+        const cutoff = Date.now() - 30 * DAY;
+        Object.keys(tombs).forEach(id => { if (tombs[id] < cutoff) delete tombs[id]; });
+        const r = await fetch(`${hubCfg.url}/rest/v1/hub_state`, {
+          method: 'POST', headers: hubHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+          body: JSON.stringify({ app: 'marcus_projects', updated_at: now, data: { projects, deleted: tombs, by: clientDeviceId } })
+        });
+        if (r.ok) { cloudSeen = now; localStorage.setItem('marcus_cloud_seen', now); cloudDirty = false; cloudStatus('☁️ ' + L('Saved to cloud', 'Na-save sa cloud') + ' · ' + new Date().toLocaleTimeString(LOC(), { hour: 'numeric', minute: '2-digit' })); }
+        else cloudStatus('☁️ ' + L('Cloud save failed', 'Hindi na-save sa cloud') + ' ' + r.status);
+      } catch (e) { cloudStatus('☁️ ' + L('Offline — will retry', 'Offline — susubukan ulit')); }
+      cloudBusy = false;
+    }
+    function cloudSchedulePush(ms = 1500) {
+      cloudDirty = true;
+      clearTimeout(cloudTimer);
+      cloudTimer = setTimeout(cloudPush, ms);
+    }
+    setInterval(() => { if (!document.hidden) { cloudPull(false); if (cloudDirty) cloudSchedulePush(500); } }, 10000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) cloudPull(false); });
+
+    // ---------- GitHub events (from the GitHub Action) ----------
+    const REPO_GUESS = { 'marcus': 'MARCUS', 'miya-money-tracker': 'MIYA', 'lulu-voice-assistant': 'Lulu', 'debut-invitation': 'Debut' };
+    function projectForRepo(repo) {
+      if (!repo) return null;
+      const r = String(repo).toLowerCase();
+      let p = projects.find(x => (x.repo || '').toLowerCase() === r);
+      if (p) return p;
+      const short = r.split('/').pop();
+      const key = (REPO_GUESS[short] || short.replace(/[-_]/g, ' ')).toLowerCase();
+      p = projects.find(x => x.name.toLowerCase().includes(key)) || projects.find(x => key.includes(x.name.toLowerCase().split(' ')[0]));
+      if (p && !p.repo) p.repo = repo;
+      return p;
+    }
+    function applyLineCommands(p, text) {
+      const out = [];
+      String(text).split('\n').forEach(line => {
+        const m = line.match(/^\s*(done|tapos|fixed|next|todo|step)\s*[:\-]\s*(.+)$/i);
+        if (!m) return;
+        const what = m[2].trim(); if (!what) return;
+        p.subtasks = p.subtasks || [];
+        if (/^(done|tapos|fixed)$/i.test(m[1])) {
+          const s = p.subtasks.find(x => x.text.toLowerCase().includes(what.toLowerCase()) || what.toLowerCase().includes(x.text.toLowerCase()));
+          if (s) { if (!s.done) { s.done = true; out.push('✅ ' + s.text); } }
+          else { p.subtasks.push({ text: what, done: true }); out.push('✅ ' + what); }
+        } else if (!p.subtasks.some(x => x.text.toLowerCase() === what.toLowerCase())) {
+          p.subtasks.push({ text: what, done: false }); out.push('➕ ' + what);
+        }
+      });
+      return out;
+    }
+    function applyHubEvent(m) {
+      const d = m.data || {};
+      const p = projectForRepo(d.repo || m.project) || (m.project ? aiFind(m.project) : null);
+      if (!p) return false;
+      const now = Date.now();
+      const changes = [];
+      p.worklog = p.worklog || [];
+      if (d.type === 'push') {
+        (d.commits || []).forEach(c => {
+          const first = String(c.message || '').split('\n')[0];
+          p.worklog.push({ t: c.ts ? Date.parse(c.ts) || now : now, source: 'github', summary: first, url: c.url || '' });
+          changes.push(...applyLineCommands(p, c.message || ''));
+        });
+        pulseLog('github', `${p.name} · ${(d.commits || []).length} commit(s) · ${String(((d.commits || [])[0] || {}).message || '').split('\n')[0].slice(0, 60)}`);
+      } else if (d.type === 'issue') {
+        const tag = `#${d.number} ${d.title}`;
+        p.subtasks = p.subtasks || [];
+        const s = p.subtasks.find(x => x.text.startsWith(`#${d.number} `));
+        if (d.action === 'closed') { if (s) s.done = true; else p.subtasks.push({ text: tag, done: true }); changes.push('✅ ' + tag); }
+        else if (d.action === 'opened' || d.action === 'reopened') { if (s) s.done = false; else p.subtasks.push({ text: tag, done: false }); changes.push('➕ ' + tag); }
+        p.worklog.push({ t: now, source: 'github', summary: `Issue ${d.action}: ${tag}`, url: d.url || '' });
+        pulseLog('github', `${p.name} · issue ${d.action}: ${tag.slice(0, 60)}`);
+      } else {
+        // Lulu / Miya / anything else that reports progress
+        p.worklog.push({ t: now, source: m.from_app || 'hub', summary: String(m.body).slice(0, 200) });
+        changes.push(...applyLineCommands(p, m.body));
+        if (typeof d.progress === 'number') p.progress = Math.max(0, Math.min(100, Math.round(d.progress)));
+        const st = normStatus(d.status); if (st) p.status = st;
+        pulseLog(m.from_app || 'hub', `${p.name} · ${String(m.body).slice(0, 60)}`);
+      }
+      p.worklog = p.worklog.slice(-60);
+      recomputeProgress(p);
+      if (p.subtasks && p.subtasks.length && p.progress === 100 && p.status !== 'Completed') p.status = 'For Review';
+      else if (p.status === 'Pending') p.status = 'In Progress';
+      p.updatedAt = now;
+      save();
+      if (changes.length) showToast(`${appName(m.from_app)} → ${p.name}: ${changes.slice(0, 2).join(', ')}`);
+      return true;
+    }
+
+    // ---------- MIYA business stats (from a hub-key-gated Supabase function) ----------
+    async function fetchMiyaStats() {
+      if (!hubReady()) return;
+      try {
+        const r = await fetch(`${hubCfg.url}/rest/v1/rpc/marcus_miya_stats`, { method: 'POST', headers: hubHeaders(), body: '{}' });
+        if (!r.ok) { miyaStats = null; return; }
+        miyaStats = await r.json();
+        if (typeof renderTicker === 'function') renderTicker();
+      } catch (e) {}
+    }
+    setInterval(() => { if (!document.hidden) fetchMiyaStats(); }, 120000);
+
+    // ---------- GitHub secret helper ----------
+    async function copyGithubSecret() {
+      if (!hubReady()) { showToast(L('Connect the hub first', 'I-connect muna ang hub')); return; }
+      const v = btoa(JSON.stringify({ url: hubCfg.url, anon: hubCfg.anon, key: hubCfg.key }));
+      const ok = await copyText(v);
+      showToast(ok ? L('📋 Copied! Paste it as the MARCUS_HUB secret in GitHub', '📋 Nakopya! I-paste bilang MARCUS_HUB secret sa GitHub') : L('Copy failed', 'Hindi nakopya'));
+    }
 
 
     // Initialize App & Auto-Reconnect Cloud Sync
@@ -4612,6 +4821,8 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
     setTimeout(checkReminders, 2500);
     renderAiSettings();
     setTimeout(hubPoll, 1500);
+    projects.forEach(p => _projSig.set(p.id, _sig(p)));
+    setTimeout(() => { cloudPull(true); fetchMiyaStats(); }, 1200);
     setLang(LANG);
 
     if (syncRoom) {
