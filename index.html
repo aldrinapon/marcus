@@ -4418,7 +4418,7 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
         const rz = (v) => [v[0] * Math.cos(tiltZ) - v[1] * Math.sin(tiltZ), v[0] * Math.sin(tiltZ) + v[1] * Math.cos(tiltZ), v[2]];
         return { u: rz(rx([1, 0, 0])), v: rz(rx([0, 0, 1])), r, n, speed };
       };
-      return [mk(0.35, 0.0, 1.3, 2, 1500), mk(1.15, 1.05, 1.36, 1, 1150), mk(1.15, -1.05, 1.24, 1, 1300)];
+      return [mk(0.35, 0.0, 1.3, 2, 2700), mk(1.15, 1.05, 1.36, 1, 2100), mk(1.15, -1.05, 1.24, 1, 2400)];
     })();
     let brArcs = [], brZapT = 0, brZapBoost = 0;
     let brFx = { bolt: true, atom: true };
@@ -4518,7 +4518,7 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
       const dtf = Math.min(50, now - (brRot.last || now)); brRot.last = now;
       if (!brRot.drag) {
         brRot.ay += brRot.vy * dtf; brRot.ax = Math.max(-1.4, Math.min(1.4, brRot.ax + brRot.vx * dtf));
-        brRot.vy += (0.0007 - brRot.vy) * 0.02; brRot.vx *= 0.94;   // ease back to a gentle auto-spin
+        brRot.vy += (0.0004 - brRot.vy) * 0.02; brRot.vx *= 0.94;   // ease back to a gentle auto-spin
       }
       const ay = brRot.ay, ax = brRot.ax;
       const cY = Math.cos(ay), sY = Math.sin(ay), cX = Math.cos(ax), sX = Math.sin(ax);
@@ -4590,7 +4590,7 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
       // moons: one per active project
       const active = projects.filter(p => p.status !== 'Completed').slice(0, 8);
       active.forEach((p, i) => {
-        const a = now / (3000 + i * 700) + i * 1.3, rr = R * (1.18 + (i % 3) * 0.1), tilt = 0.35 + (i % 4) * 0.12;
+        const a = now / (5000 + i * 1000) + i * 1.3, rr = R * (1.18 + (i % 3) * 0.1), tilt = 0.35 + (i % 4) * 0.12;
         const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * tilt;
         const c = brColor(p);
         ctx.drawImage(nxSprite(c), x - 9, y - 9, 18, 18);
