@@ -9,6 +9,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="MARCUS">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#05060b">
 
@@ -3207,25 +3210,8 @@
       </svg>`;
       const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
 
-      const appleIcon = document.createElement('link');
-      appleIcon.rel = 'apple-touch-icon';
-      appleIcon.href = iconUrl;
-      document.head.appendChild(appleIcon);
-
-      const manifest = {
-        name: 'MARCUS — Project Tracker',
-        short_name: 'MARCUS',
-        start_url: '.',
-        display: 'standalone',
-        background_color: '#05060b',
-        theme_color: '#05060b',
-        icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
-      };
-      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-      const manifestLink = document.createElement('link');
-      manifestLink.rel = 'manifest';
-      manifestLink.href = URL.createObjectURL(manifestBlob);
-      document.head.appendChild(manifestLink);
+      // icons + manifest are static files (icon-180.png, icon-192.png, icon-512.png, manifest.json)
+      void iconUrl;
     })();
 
     // =========================================================================
