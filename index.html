@@ -130,6 +130,71 @@
     .nx-stage .nm { font-size:11.5px; font-weight:700; color:#fafaf9; letter-spacing:.04em; }
     .nx-stage .sb { font-size:9.5px; color:#78716c; }
     .nx-stage .ct { font-size:11px; font-weight:700; margin-top:1px; }
+
+    /* ===== Live ticker ===== */
+    .tk-wrap { position:relative; overflow:hidden; border-radius:14px; border:1px solid rgba(255,255,255,.1); background:#05060b; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:10.5px; color:#a8a29e; height:30px; display:flex; align-items:center; }
+    .tk-live { flex-shrink:0; display:flex; align-items:center; gap:6px; padding:0 10px; height:100%; background:#e11d48; color:#fff; font-weight:800; letter-spacing:.08em; z-index:2; }
+    .tk-live i { width:6px; height:6px; border-radius:50%; background:#fff; animation:nxBlink 1.2s steps(1) infinite; }
+    .tk-track { display:flex; white-space:nowrap; animation:tkScroll 40s linear infinite; padding-left:12px; }
+    .tk-wrap:hover .tk-track { animation-play-state:paused; }
+    .tk-item { margin-right:22px; }
+    .tk-item b { font-weight:700; }
+    @keyframes tkScroll { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+    @media (prefers-reduced-motion: reduce) { .tk-track { animation:none; } }
+
+    /* ===== The Brain ===== */
+    .br-kicker { font-size:9.5px; letter-spacing:.14em; color:#78716c; margin-bottom:3px; }
+    .br-body { position:relative; display:flex; flex-direction:column; min-height:520px; }
+    #br-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+    .br-col { position:relative; z-index:1; }
+    .br-mid { order:1; height:340px; }
+    .br-stack { order:2; padding:8px 0 6px; border-top:1px solid rgba(255,255,255,.08); }
+    .br-lanes { order:3; padding:8px 0 10px; border-top:1px solid rgba(255,255,255,.08); }
+    @media (min-width:768px) {
+      .br-body { display:grid; grid-template-columns:290px 1fr 230px; min-height:560px; }
+      .br-mid { order:0; height:auto; }
+      .br-stack { order:0; border-top:0; max-height:560px; overflow-y:auto; }
+      .br-lanes { order:0; border-top:0; max-height:560px; overflow-y:auto; }
+    }
+    .br-hint { font-size:9.5px; color:#57534e; padding:0 14px 6px; }
+    .br-task { display:flex; align-items:center; gap:8px; margin:5px 10px; padding:8px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.1); background:rgba(10,10,16,.85); cursor:pointer; transition:border-color .2s; }
+    .br-task:hover { border-color:rgba(255,255,255,.3); }
+    .br-tag { font-size:9px; font-weight:800; padding:2px 5px; border-radius:4px; flex-shrink:0; letter-spacing:.04em; }
+    .br-task .tx { min-width:0; flex:1; }
+    .br-task .t1 { font-size:11.5px; color:#f5f5f4; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .br-task .t2 { font-size:9.5px; color:#78716c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .br-score { font-size:18px; font-weight:800; flex-shrink:0; font-family:'Plus Jakarta Sans', sans-serif; }
+    .br-lane { display:flex; align-items:center; gap:8px; margin:6px 10px; padding:6px 8px; border-radius:10px; cursor:pointer; }
+    .br-lane:hover { background:rgba(255,255,255,.04); }
+    .br-lane .ln { min-width:0; flex:1; }
+    .br-lane .l1 { font-size:10.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .br-lane .l2 { font-size:9.5px; color:#78716c; }
+    .br-lane svg { flex-shrink:0; }
+    .br-foot { font-size:10px; color:#78716c; text-align:center; padding:8px 12px; border-top:1px solid rgba(255,255,255,.08); }
+    .br-diamond { color:var(--accent-1); }
+    .br-pill { font-size:9px; font-weight:800; letter-spacing:.06em; color:#fb7185; border:1px solid rgba(251,113,133,.6); border-radius:999px; padding:2px 8px; }
+
+    /* Doctor */
+    .br-doc { max-height:330px; overflow-y:auto; padding:4px 0; }
+    .br-doc-row { display:grid; grid-template-columns:22px 1fr auto; gap:8px; align-items:center; padding:7px 14px; font-size:11px; border-bottom:1px solid rgba(255,255,255,.05); }
+    .br-doc-row .n { color:#57534e; font-size:10px; }
+    .br-doc-row .q { color:#f5f5f4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .br-doc-row .w { color:#78716c; font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .br-fix { font-family:inherit; font-size:9.5px; font-weight:800; letter-spacing:.04em; padding:3px 8px; border-radius:6px; border:1px solid; min-width:58px; text-align:center; }
+    .br-fix.red { color:#fff; background:#e11d48; border-color:#e11d48; }
+    .br-fix.yel { color:#1c1917; background:#fbbf24; border-color:#fbbf24; }
+    .br-fix.blu { color:#7dd3fc; background:rgba(56,189,248,.12); border-color:#38bdf8; }
+    .br-fix.grn { color:#34d399; background:rgba(52,211,153,.12); border-color:#34d399; }
+    .br-doc-foot { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:10px; color:#78716c; padding:8px 14px; border-top:1px solid rgba(255,255,255,.08); }
+    .br-doc-foot b { padding:2px 7px; border-radius:5px; border:1px solid; font-weight:700; margin-right:4px; }
+
+    /* Time Autopsy */
+    .br-ta-head { font-size:11px; color:#a8a29e; }
+    .br-ta-head b { color:#f5f5f4; margin-right:6px; }
+    .br-ta-head span b { color:var(--accent-1); }
+    .ta-row { display:flex; align-items:center; gap:8px; font-size:10.5px; color:#d6d3d1; }
+    .ta-row i { width:9px; height:9px; border-radius:2px; flex-shrink:0; }
+    .ta-row .nm { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   </style>
 </head>
 <body class="bg-slate-50 dark:bg-[#05060b] text-zinc-900 dark:text-zinc-100 min-h-screen transition-colors duration-300 relative">
@@ -206,6 +271,9 @@
 
   <!-- Main Content -->
   <main class="relative z-10 max-w-6xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Live ticker -->
+    <div class="tk-wrap" id="ticker" aria-label="Live stats"><span class="tk-live"><i></i>LIVE</span><div class="tk-track" id="tk-track"></div></div>
 
     <!-- Deadline banner -->
     <button id="due-banner" onclick="switchTab('calendar')" class="hidden w-full flex items-center gap-2 text-left text-xs font-bold px-4 py-3 rounded-2xl glass-card bg-white/80 dark:bg-zinc-900/70 border border-zinc-200/80 dark:border-white/10"></button>
@@ -315,6 +383,7 @@
             <div class="nx-win" style="padding-top:6px;padding-bottom:6px">
               <button class="nx-btn" id="nx-mode-graph" onclick="setGraphMode('graph')">◉ Graph</button>
               <button class="nx-btn" id="nx-mode-orbit" onclick="setGraphMode('orbit')">🌐 3D Orbit</button>
+              <button class="nx-btn" onclick="switchTab('brain')">🧠 Brain</button>
               <span id="nx-group-btns" class="flex gap-1.5 ml-auto">
                 <button class="nx-btn" id="nx-by-category" onclick="setGroupBy('category')">Category</button>
                 <button class="nx-btn" id="nx-by-status" onclick="setGroupBy('status')">Status</button>
@@ -352,6 +421,69 @@
           <div class="nx-stages">
             <div class="nx-side-head"><span>Stages</span><span>→ done</span></div>
             <div id="nx-stages"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: THE BRAIN (task stack → globe → project lanes) + DOCTOR + TIME AUTOPSY -->
+    <section id="view-brain" class="hidden space-y-4">
+      <div class="nx-shell rounded-3xl overflow-hidden border border-white/10 shadow-xl">
+        <div class="px-4 pt-4 pb-3 border-b border-white/10 flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="br-kicker">◆ TASKS → PRIORITY → PROJECTS · ONE BRAIN</p>
+            <h2 class="nx-title">MARCUS <span style="color:var(--accent-1)">// THE BRAIN</span></h2>
+            <p class="nx-sub">Thinking is MARCUS's job · doing is yours</p>
+          </div>
+          <div id="br-stats" class="flex gap-4 flex-wrap"></div>
+        </div>
+        <div class="nx-win" style="padding-top:6px;padding-bottom:6px">
+          <button class="nx-btn" onclick="switchTab('molecule')">◉ Graph</button>
+          <button class="nx-btn on">🧠 Brain</button>
+          <span class="ml-auto" id="br-route">0 tasks routed</span>
+        </div>
+        <div class="br-body" id="br-body">
+          <canvas id="br-canvas"></canvas>
+          <div class="br-col br-stack">
+            <div class="nx-side-head"><span>Task Stack</span><span>score</span></div>
+            <p class="br-hint">Every open step · highest score on top</p>
+            <div id="br-stack-list"></div>
+          </div>
+          <div class="br-col br-mid" id="br-mid"></div>
+          <div class="br-col br-lanes">
+            <div class="nx-side-head"><span>Project Lanes</span><span>open</span></div>
+            <div id="br-lane-list"></div>
+          </div>
+        </div>
+        <div class="br-foot" id="br-foot"></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Project Doctor -->
+        <div class="nx-shell rounded-3xl overflow-hidden border border-white/10">
+          <div class="nx-win">
+            <span class="br-diamond">◆</span><span class="text-zinc-100 font-bold">PROJECT DOCTOR</span>
+            <span id="doc-count" class="hidden sm:inline">0 checks</span>
+            <span class="ml-auto br-pill">YOUR YES FIRST</span>
+          </div>
+          <div id="doc-list" class="br-doc"></div>
+          <div class="br-doc-foot"><span id="doc-sum"></span><span>nothing changes without your yes</span></div>
+        </div>
+
+        <!-- Time Autopsy -->
+        <div class="nx-shell rounded-3xl overflow-hidden border border-white/10">
+          <div class="nx-win">
+            <span class="br-diamond">◆</span><span class="text-zinc-100 font-bold">TIME AUTOPSY</span>
+            <span class="hidden sm:inline">⏱ timers · work logs</span>
+            <span class="ml-auto flex gap-1.5">
+              <button class="nx-btn" id="ta-week" onclick="setAutopsyRange('week')">7 days</button>
+              <button class="nx-btn" id="ta-all" onclick="setAutopsyRange('all')">All time</button>
+            </span>
+          </div>
+          <div class="px-4 pt-3 pb-4">
+            <p class="br-ta-head"><b>HOURS / PROJECT</b> <span id="ta-insight"></span></p>
+            <div id="ta-chart" class="mt-2"></div>
+            <div id="ta-legend" class="mt-2 space-y-1"></div>
           </div>
         </div>
       </div>
@@ -948,7 +1080,13 @@
       ['🔗 Hub connected', '🔗 Konektado ang hub'],
       ['📨 Test message sent', '📨 Naipadala ang test message'],
       ['📋 Copied! Paste it at the end of a Claude or Gemini chat', '📋 Copied! I-paste sa dulo ng Claude o Gemini chat'],
-      ['Copy failed', 'Hindi nakopya'], ['📋 SQL copied', '📋 Nakopya ang SQL']
+      ['Copy failed', 'Hindi nakopya'], ['📋 SQL copied', '📋 Nakopya ang SQL'],
+      ['Task Stack', 'Mga Gawain'], ['Project Lanes', 'Mga Lane ng Project'],
+      ['Every open step · highest score on top', 'Bawat bukas na hakbang · pinakamataas na score sa taas'],
+      ["Thinking is MARCUS's job · doing is yours", 'Si MARCUS ang mag-iisip · ikaw ang gagawa'],
+      ['YOUR YES FIRST', 'OO MO MUNA'], ['nothing changes without your yes', 'walang magbabago nang walang OO mo'],
+      ['7 days', '7 araw'], ['All time', 'Lahat'], ['HOURS / PROJECT', 'ORAS / PROJECT'],
+      ['◆ TASKS → PRIORITY → PROJECTS · ONE BRAIN', '◆ GAWAIN → PRIORITY → PROJECT · ISANG UTAK']
     ];
 
     // Patterns with {1}, {2}… for text that contains numbers or names
@@ -2690,13 +2828,14 @@
       document.getElementById('view-board').classList.toggle('hidden', tab !== 'board');
       document.getElementById('view-settings').classList.toggle('hidden', tab !== 'settings');
       document.getElementById('view-calendar').classList.toggle('hidden', tab !== 'calendar');
-      document.getElementById('controls-bar').classList.toggle('hidden', tab === 'settings' || tab === 'molecule' || tab === 'calendar');
-      document.getElementById('summary-strip').classList.toggle('hidden', tab === 'molecule' || tab === 'calendar');
+      document.getElementById('view-brain').classList.toggle('hidden', tab !== 'brain');
+      document.getElementById('controls-bar').classList.toggle('hidden', ['settings', 'molecule', 'calendar', 'brain'].includes(tab));
+      document.getElementById('summary-strip').classList.toggle('hidden', ['molecule', 'calendar', 'brain'].includes(tab));
       window.scrollTo({ top: 0 });
 
       ['list', 'molecule', 'board', 'calendar', 'settings'].forEach(t => {
         const el = document.getElementById('tab-' + t);
-        el.className = `flex flex-col items-center gap-1 ${t === tab ? 'text-cyan-400' : 'text-zinc-400'}`;
+        el.className = `flex flex-col items-center gap-1 ${t === (tab === 'brain' ? 'molecule' : tab) ? 'text-cyan-400' : 'text-zinc-400'}`;
       });
       render();
       if (tab === 'molecule') setTimeout(nxEnter, 50);
@@ -2937,6 +3076,8 @@
       renderDueBanner();
       if (currentTab === 'calendar') renderCalendar();
       if (currentTab === 'settings') { renderRemindCard(); renderAiSettings(); }
+      if (currentTab === 'brain' && typeof renderBrain === 'function') renderBrain();
+      if (typeof renderTicker === 'function') renderTicker();
       tickTimers();
     }
 
@@ -4062,6 +4203,355 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
       try { await hubSend('all', 'Hello from MARCUS 👋 (hub test)', 'chat'); showToast('📨 Test message sent'); }
       catch (e) { showToast('⚠️ ' + e.message); }
     }
+
+
+    // =========================================================================
+    // 9. THE BRAIN · PROJECT DOCTOR · TIME AUTOPSY · LIVE TICKER
+    // =========================================================================
+    const BR_HUES = ['#f5b544', '#a78bfa', '#38bdf8', '#34d399', '#fb7185', '#f472b6', '#facc15', '#2dd4bf', '#fb923c', '#818cf8', '#4ade80', '#e879f9'];
+    const DAY = 86400000;
+    function brCode(name) {
+      const w = String(name).replace(/\(.*?\)/g, '').match(/[A-Za-z0-9]+/g) || ['PRJ'];
+      return (w.length > 1 && w[0].length <= 4 ? w[0] : w[0].slice(0, 3)).slice(0, 4).toUpperCase();
+    }
+    function brColor(p) {
+      const i = projects.findIndex(x => x.id === p.id);
+      return BR_HUES[(i < 0 ? 0 : i) % BR_HUES.length];
+    }
+    function brScore(p, subtaskDone) {
+      const pr = { Urgent: 40, High: 30, Medium: 20, Low: 10 }[p.priority] || 20;
+      let dl = 0;
+      if (p.date) {
+        const d = daysLeft(p.date);
+        dl = d < 0 ? 40 : d <= 1 ? 35 : d <= 3 ? 25 : d <= 7 ? 15 : d <= 30 ? 8 : 3;
+      }
+      const act = (p.status === 'In Progress' ? 10 : p.status === 'For Review' ? 6 : 0) + (p.timerStart ? 10 : 0);
+      return Math.min(99, pr + dl + act);
+    }
+    function brTasks() {
+      const out = [];
+      projects.filter(p => p.status !== 'Completed').forEach(p => {
+        const open = (p.subtasks || []).map((s, i) => ({ s, i })).filter(x => !x.s.done);
+        const base = brScore(p);
+        if (open.length) open.forEach((x, k) => out.push({ p, text: x.s.text, idx: x.i, score: Math.max(1, base - k * 2) }));
+        else out.push({ p, text: L('Plan the steps', 'Planuhin ang mga hakbang'), idx: -1, score: Math.max(1, base - 5) });
+      });
+      return out.sort((a, b) => b.score - a.score);
+    }
+    function hoursInRange(p, from, to) {
+      let ms = 0;
+      (p.timeLog || []).forEach(s => {
+        const a = Math.max(s.start, from), b = Math.min(s.end || Date.now(), to);
+        if (b > a) ms += b - a;
+      });
+      if (p.timerStart) { const a = Math.max(p.timerStart, from), b = Math.min(Date.now(), to); if (b > a) ms += b - a; }
+      return ms / 3600000;
+    }
+    function activitySeries(p, days = 14) {
+      const end = new Date(); end.setHours(24, 0, 0, 0);
+      const out = [];
+      for (let i = days - 1; i >= 0; i--) {
+        const to = end.getTime() - i * DAY, from = to - DAY;
+        let v = hoursInRange(p, from, to);
+        (p.worklog || []).forEach(w => { if (w.t >= from && w.t < to) v += 0.5; });
+        if (p.updatedAt >= from && p.updatedAt < to) v += 0.25;
+        out.push(v);
+      }
+      return out;
+    }
+    function sparkSVG(vals, color, w = 64, h = 18) {
+      const max = Math.max(0.25, ...vals);
+      const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - 2 - v / max * (h - 4)).toFixed(1)}`).join(' ');
+      return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+    }
+
+    // ---------- Render Brain DOM ----------
+    let brLastTasks = [];
+    function renderBrain() {
+      const list = document.getElementById('br-stack-list');
+      if (!list) return;
+      const tasks = brTasks();
+      brLastTasks = tasks.slice(0, 12);
+      const sc = s => s >= 70 ? '#fb7185' : s >= 50 ? '#fbbf24' : s >= 30 ? '#a78bfa' : '#34d399';
+      list.innerHTML = brLastTasks.map((t, k) => {
+        const c = brColor(t.p);
+        return `<div class="br-task" data-k="${k}" style="border-color:${hexA(c, .35)}" onclick="openModal('${t.p.id}')">
+          <span class="br-tag" style="background:${hexA(c, .18)};color:${c}">${escapeHtml(brCode(t.p.name))}</span>
+          <div class="tx"><div class="t1" data-noi18n>${escapeHtml(t.text)}</div><div class="t2"><span data-noi18n>${escapeHtml(t.p.name)}</span> · ${escapeHtml(t.p.priority || 'Medium')}${t.p.date ? ' · ' + escapeHtml(t.p.date) : ''}</div></div>
+          <span class="br-score" style="color:${sc(t.score)}">${t.score}</span>
+        </div>`;
+      }).join('') || `<p class="br-hint">${L('No open tasks. 🎉', 'Walang bukas na gawain. 🎉')}</p>`;
+
+      const lanes = projects.slice().sort((a, b) => (a.status === 'Completed') - (b.status === 'Completed') || brScore(b) - brScore(a));
+      document.getElementById('br-lane-list').innerHTML = lanes.map(p => {
+        const c = brColor(p);
+        const open = (p.subtasks || []).filter(s => !s.done).length;
+        const doneP = p.status === 'Completed';
+        return `<div class="br-lane" data-pid="${p.id}" onclick="openModal('${p.id}')" style="${doneP ? 'opacity:.55' : ''}">
+          <span class="br-tag" style="background:${hexA(c, .18)};color:${c}">${escapeHtml(brCode(p.name))}</span>
+          <div class="ln"><div class="l1" style="color:${c}" data-noi18n>${escapeHtml(p.name)}</div>
+          <div class="l2">${doneP ? '✓ ' + L('done', 'tapos') : `${open} ${L('open', 'bukas')} · ${p.progress ?? 0}%`}</div></div>
+          ${sparkSVG(activitySeries(p), c)}
+        </div>`;
+      }).join('');
+
+      const openCount = tasks.length;
+      const allSubs = projects.reduce((n, p) => n + (p.subtasks || []).length, 0);
+      const doneSubs = projects.reduce((n, p) => n + (p.subtasks || []).filter(s => s.done).length, 0);
+      const wk = projects.reduce((h, p) => h + hoursInRange(p, Date.now() - 7 * DAY, Date.now()), 0);
+      const next = projects.filter(p => p.date && p.status !== 'Completed' && daysLeft(p.date) >= 0).sort((a, b) => a.date.localeCompare(b.date))[0];
+      const st = (l, v, sub, col) => `<div class="nx-stat"><div class="nx-stat-label">${l}</div><div class="nx-stat-val" ${col ? `style="color:${col}"` : ''}>${v}${sub ? ` <small>${sub}</small>` : ''}</div></div>`;
+      document.getElementById('br-stats').innerHTML =
+        st(L('Open tasks', 'Bukas na gawain'), openCount, '', '#fbbf24') +
+        st(L('Steps done', 'Tapos na hakbang'), allSubs ? Math.round(doneSubs / allSubs * 100) + '%' : '—', `${doneSubs}/${allSubs}`) +
+        st(L('Hours · 7d', 'Oras · 7 araw'), fmtHours(wk * 3600000), '', 'var(--accent-1)') +
+        st(L('Next deadline', 'Susunod na deadline'), next ? escapeHtml(next.date) : '—', next ? `${daysLeft(next.date)}d` : '');
+      document.getElementById('br-route').textContent = `${brLastTasks.length} ${L('tasks routed', 'gawain naka-route')} · ${projects.length} ${L('lanes', 'lane')}`;
+      const totalH = projects.reduce((h, p) => h + projectTimeMs(p), 0);
+      document.getElementById('br-foot').textContent = `◂ ${openCount} ${L('open tasks', 'bukas na gawain')} · ${fmtHours(totalH)} ${L('logged', 'naitala')} · ${L("thinking is MARCUS's job, doing is yours", 'si MARCUS ang mag-iisip, ikaw ang gagawa')}`;
+      renderDoctor();
+      renderAutopsy();
+    }
+
+    // ---------- Globe (icosphere wireframe) ----------
+    function icosphere(sub) {
+      const t = (1 + Math.sqrt(5)) / 2;
+      let V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]]
+        .map(v => { const l = Math.hypot(...v); return v.map(c => c / l); });
+      let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+      for (let s = 0; s < sub; s++) {
+        const cache = {}, NF = [];
+        const mid = (a, b) => {
+          const k = a < b ? a + '_' + b : b + '_' + a;
+          if (cache[k] !== undefined) return cache[k];
+          const m = V[a].map((c, i) => (c + V[b][i]) / 2), l = Math.hypot(...m);
+          V.push(m.map(c => c / l)); return (cache[k] = V.length - 1);
+        };
+        F.forEach(([a, b, c]) => { const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); NF.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); });
+        F = NF;
+      }
+      const E = new Set();
+      F.forEach(([a, b, c]) => [[a, b], [b, c], [c, a]].forEach(([x, y]) => E.add(x < y ? x + ',' + y : y + ',' + x)));
+      return { V, E: [...E].map(e => e.split(',').map(Number)) };
+    }
+    const BR_GLOBE = icosphere(2);
+    const BR_DUST = Array.from({ length: 140 }, () => { const u = Math.random() * 2 - 1, th = Math.random() * 6.283, r = Math.cbrt(Math.random()) * 0.85, s = Math.sqrt(1 - u * u); return [r * s * Math.cos(th), r * u, r * s * Math.sin(th)]; });
+    const brCanvas = document.getElementById('br-canvas');
+    const brCtx = brCanvas ? brCanvas.getContext('2d') : null;
+
+    function brLoop(now) {
+      requestAnimationFrame(brLoop);
+      if (currentTab !== 'brain' || !brCtx) return;
+      const body = document.getElementById('br-body');
+      const br = body.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (brCanvas.width !== Math.round(br.width * dpr) || brCanvas.height !== Math.round(br.height * dpr)) {
+        brCanvas.width = Math.round(br.width * dpr); brCanvas.height = Math.round(br.height * dpr);
+      }
+      const ctx = brCtx;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, br.width, br.height);
+      const mid = document.getElementById('br-mid').getBoundingClientRect();
+      const cx = mid.left - br.left + mid.width / 2, cy = mid.top - br.top + mid.height / 2;
+      const R = Math.max(60, Math.min(mid.width, mid.height) * 0.36);
+      const acc = PALETTES[currentPaletteKey].accents;
+      const gold = currentPaletteKey === 'gold' ? acc[0] : '#f5c26b';
+      const wide = br.width >= 768;
+
+      // routing lines: stack → globe → lanes
+      if (wide) {
+        const rows = [...document.querySelectorAll('#br-stack-list .br-task')];
+        rows.forEach((el, k) => {
+          const r = el.getBoundingClientRect();
+          if (r.bottom < br.top || r.top > br.bottom) return;
+          const t = brLastTasks[k]; if (!t) return;
+          const c = brColor(t.p);
+          const x0 = r.right - br.left, y0 = r.top - br.top + r.height / 2;
+          const ang = Math.atan2(y0 - cy, x0 - cx);
+          const x1 = cx + Math.cos(ang) * R * 0.98, y1 = cy + Math.sin(ang) * R * 0.98;
+          const mx = (x0 + x1) / 2;
+          ctx.strokeStyle = hexA(c, k < 4 ? 0.55 : 0.22); ctx.lineWidth = k < 4 ? 1.4 : 0.9;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(mx, y0, mx, y1, x1, y1); ctx.stroke();
+          ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x0 + 1, y0, 2.4, 0, 6.283); ctx.fill();
+          const tt = ((now / 1800) + k * 0.23) % 1, u = 1 - tt;
+          const px = u * u * u * x0 + 3 * u * u * tt * mx + 3 * u * tt * tt * mx + tt * tt * tt * x1;
+          const py = u * u * u * y0 + 3 * u * u * tt * y0 + 3 * u * tt * tt * y1 + tt * tt * tt * y1;
+          ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(nxSprite(c), px - 7, py - 7, 14, 14); ctx.globalCompositeOperation = 'source-over';
+        });
+        const lanes = [...document.querySelectorAll('#br-lane-list .br-lane')];
+        lanes.forEach((el, k) => {
+          const r = el.getBoundingClientRect();
+          if (r.bottom < br.top || r.top > br.bottom) return;
+          const p = projects.find(x => x.id === el.dataset.pid); if (!p) return;
+          const c = brColor(p), done = p.status === 'Completed';
+          const x1 = r.left - br.left, y1 = r.top - br.top + r.height / 2;
+          const ang = Math.atan2(y1 - cy, x1 - cx);
+          const x0 = cx + Math.cos(ang) * R * 0.98, y0 = cy + Math.sin(ang) * R * 0.98;
+          const mx = (x0 + x1) / 2;
+          ctx.strokeStyle = hexA(c, done ? 0.12 : 0.4); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(mx, y0, mx, y1, x1 - 4, y1); ctx.stroke();
+          if (!done) {
+            const tt = ((now / 2400) + k * 0.31) % 1, u = 1 - tt;
+            const px = u * u * u * x0 + 3 * u * u * tt * mx + 3 * u * tt * tt * mx + tt * tt * tt * (x1 - 4);
+            const py = u * u * u * y0 + 3 * u * u * tt * y0 + 3 * u * tt * tt * y1 + tt * tt * tt * y1;
+            ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(nxSprite(c), px - 6, py - 6, 12, 12); ctx.globalCompositeOperation = 'source-over';
+          }
+        });
+      }
+
+      // globe
+      const ay = now / 9000, ax = 0.35 + Math.sin(now / 7000) * 0.12;
+      const cY = Math.cos(ay), sY = Math.sin(ay), cX = Math.cos(ax), sX = Math.sin(ax);
+      const P = BR_GLOBE.V.map(([x, y, z]) => { const x1 = x * cY - z * sY, z1 = z * cY + x * sY; const y2 = y * cX - z1 * sX, z2 = z1 * cX + y * sX; return [cx + x1 * R, cy + y2 * R, z2]; });
+      ctx.globalCompositeOperation = 'lighter';
+      const gs = R * 3.2; ctx.drawImage(nxSprite(gold), cx - gs / 2, cy - gs / 2, gs, gs);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.lineWidth = 0.8;
+      BR_GLOBE.E.forEach(([a, b]) => {
+        const z = (P[a][2] + P[b][2]) / 2;
+        ctx.strokeStyle = hexA(gold, 0.12 + 0.5 * ((z + 1) / 2));
+        ctx.beginPath(); ctx.moveTo(P[a][0], P[a][1]); ctx.lineTo(P[b][0], P[b][1]); ctx.stroke();
+      });
+      ctx.globalCompositeOperation = 'lighter';
+      P.forEach(([x, y, z]) => { ctx.fillStyle = hexA('#fff4d6', 0.25 + 0.6 * ((z + 1) / 2)); ctx.fillRect(x - 1, y - 1, 2, 2); });
+      BR_DUST.forEach(([x, y, z]) => { const x1 = x * cY - z * sY, z1 = z * cY + x * sY; const y2 = y * cX - z1 * sX; ctx.fillStyle = hexA(gold, 0.35); ctx.fillRect(cx + x1 * R - 0.7, cy + y2 * R - 0.7, 1.4, 1.4); });
+      // moons: one per active project
+      const active = projects.filter(p => p.status !== 'Completed').slice(0, 8);
+      active.forEach((p, i) => {
+        const a = now / (3000 + i * 700) + i * 1.3, rr = R * (1.18 + (i % 3) * 0.1), tilt = 0.35 + (i % 4) * 0.12;
+        const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * tilt;
+        const c = brColor(p);
+        ctx.drawImage(nxSprite(c), x - 9, y - 9, 18, 18);
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, p.timerStart ? 3.6 : 2.6, 0, 6.283); ctx.fill();
+      });
+      ctx.globalCompositeOperation = 'source-over';
+      // orbit ring + label
+      ctx.strokeStyle = hexA(gold, 0.25); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(cx, cy, R * 1.28, R * 0.5, 0, 0, 6.283); ctx.stroke();
+      ctx.font = '700 9px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = hexA('#fff4d6', 0.8);
+      const run = projects.find(p => p.timerStart);
+      ctx.fillText(run ? `⏱ ${run.name.slice(0, 24)} · ${fmtClock(projectTimeMs(run))}` : (active.length ? `${active.length} ${L('projects in motion', 'project na umaandar')}` : L('all quiet', 'tahimik')), cx, cy + R * 1.28 + 18);
+      ctx.textAlign = 'left';
+    }
+    if (brCtx) requestAnimationFrame(brLoop);
+
+    // ---------- Project Doctor ----------
+    function doctorIssues() {
+      const out = [];
+      const now = Date.now();
+      projects.forEach(p => {
+        const subs = p.subtasks || [];
+        const allDone = subs.length && subs.every(s => s.done);
+        if (p.status !== 'Completed' && allDone) out.push({ p, sev: 3, q: L('All steps done, still open', 'Tapos lahat ng hakbang, bukas pa'), w: L('mark it Completed', 'gawing Completed'), act: 'done', btn: L('DONE', 'TAPOS'), cls: 'grn' });
+        if (p.status === 'Completed') return;
+        if (p.date && daysLeft(p.date) < 0) out.push({ p, sev: 0, q: `${L('Overdue', 'Lampas na')} ${Math.abs(daysLeft(p.date))}${L('d', ' araw')}`, w: L('move the date or finish it', 'ilipat ang petsa o tapusin'), act: 'edit', btn: L('MOVE', 'ILIPAT'), cls: 'red' });
+        else if (p.status === 'Pending' && p.date && daysLeft(p.date) <= 3) out.push({ p, sev: 0, q: L('Due soon, not started', 'Malapit na, hindi pa nasisimulan'), w: `${daysLeft(p.date)}${L('d left', ' araw na lang')}`, act: 'start', btn: L('START', 'SIMULAN'), cls: 'red' });
+        if (!subs.length) out.push({ p, sev: 1, q: L('No steps yet', 'Wala pang hakbang'), w: L('break it into steps', 'hatiin sa mga hakbang'), act: aiCfg.key ? 'aisteps' : 'edit', btn: aiCfg.key ? L('AI STEPS', 'AI HAKBANG') : L('ADD', 'IDAGDAG'), cls: 'yel' });
+        if (!p.date) out.push({ p, sev: 2, q: L('No deadline', 'Walang deadline'), w: L('set a target date', 'maglagay ng petsa'), act: 'edit', btn: L('SET', 'ILAGAY'), cls: 'blu' });
+        const idle = Math.floor((now - (p.updatedAt || 0)) / DAY);
+        if (p.updatedAt && idle >= 7) out.push({ p, sev: 1, q: `${L('Idle', 'Walang galaw')} ${idle}${L('d', ' araw')}`, w: L('nudge it with a 25-min session', 'simulan ng 25-min na session'), act: 'start', btn: L('NUDGE', 'SIMULAN'), cls: 'yel' });
+      });
+      return out.sort((a, b) => a.sev - b.sev);
+    }
+    function renderDoctor() {
+      const el = document.getElementById('doc-list');
+      if (!el) return;
+      const iss = doctorIssues();
+      window._docIssues = iss;
+      el.innerHTML = iss.map((d, i) => `<div class="br-doc-row">
+          <span class="n">${String(i + 1).padStart(2, '0')}</span>
+          <div class="min-w-0"><div class="q"><span data-noi18n style="color:${brColor(d.p)}">${escapeHtml(brCode(d.p.name))}</span> · ${escapeHtml(d.q)}</div><div class="w"><span data-noi18n>${escapeHtml(d.p.name)}</span> — ${escapeHtml(d.w)}</div></div>
+          <button class="br-fix ${d.cls}" onclick="doctorFix(${i})">${d.btn}</button>
+        </div>`).join('') || `<p class="px-4 py-6 text-center text-[12px] text-emerald-400">✓ ${L('All projects look healthy', 'Maayos ang lahat ng project')}</p>`;
+      const red = iss.filter(d => d.cls === 'red').length, yel = iss.filter(d => d.cls === 'yel').length, oth = iss.length - red - yel;
+      document.getElementById('doc-count').textContent = `${projects.length} ${L('projects checked', 'project na-check')}`;
+      document.getElementById('doc-sum').innerHTML = `<b style="color:#fb7185;border-color:#fb7185">${red} ${L('URGENT', 'URGENT')}</b><b style="color:#fbbf24;border-color:#fbbf24">${yel} ${L('FIX', 'AYUSIN')}</b><b style="color:#7dd3fc;border-color:#38bdf8">${oth} ${L('TIDY', 'LINISIN')}</b>`;
+    }
+    function doctorFix(i) {
+      const d = (window._docIssues || [])[i]; if (!d) return;
+      const p = projects.find(x => x.id === d.p.id); if (!p) return;
+      if (d.act === 'edit') return openModal(p.id);
+      if (d.act === 'done') {
+        if (!confirm(L(`Mark "${p.name}" as Completed?`, `Gawing Completed ang "${p.name}"?`))) return;
+        p.status = 'Completed'; p.progress = 100; p.updatedAt = Date.now();
+        pulseLog('route', `${p.name} → Completed (doctor)`); save(); return;
+      }
+      if (d.act === 'start') { if (!p.timerStart) toggleTimer(p.id); showToast(L(`⏱ Timer started: ${p.name}`, `⏱ Sinimulan ang timer: ${p.name}`)); return; }
+      if (d.act === 'aisteps') {
+        openAI();
+        aiSend(L(`Add 4 to 6 practical checklist steps to the project "${p.name}" using add_subtasks. Notes: ${p.notes || 'none'}.`,
+          `Magdagdag ng 4 hanggang 6 na praktikal na hakbang sa project na "${p.name}" gamit ang add_subtasks. Notes: ${p.notes || 'wala'}.`));
+      }
+    }
+
+    // ---------- Time Autopsy ----------
+    let autopsyRange = localStorage.getItem('marcus_autopsy') === 'all' ? 'all' : 'week';
+    function setAutopsyRange(r) { autopsyRange = r === 'all' ? 'all' : 'week'; localStorage.setItem('marcus_autopsy', autopsyRange); renderAutopsy(); }
+    function renderAutopsy() {
+      const chart = document.getElementById('ta-chart');
+      if (!chart) return;
+      document.getElementById('ta-week').classList.toggle('on', autopsyRange === 'week');
+      document.getElementById('ta-all').classList.toggle('on', autopsyRange === 'all');
+      const from = autopsyRange === 'week' ? Date.now() - 7 * DAY : 0;
+      const rows = projects.map(p => ({ p, h: hoursInRange(p, from, Date.now()) })).filter(r => r.h > 0.005).sort((a, b) => b.h - a.h);
+      const total = rows.reduce((s, r) => s + r.h, 0);
+      if (!rows.length) {
+        chart.innerHTML = `<p class="text-center text-[12px] text-zinc-500 py-8">${L('No time logged yet. Press ▶ Start on a project and MARCUS will show where your hours go.', 'Wala pang naitalang oras. Pindutin ang ▶ Simulan sa isang project at ipapakita ni MARCUS kung saan napupunta ang oras mo.')}</p>`;
+        document.getElementById('ta-legend').innerHTML = ''; document.getElementById('ta-insight').innerHTML = ''; return;
+      }
+      const W = 340, H = 150, pad = 4, n = rows.length, bw = Math.max(6, (W - pad * 2) / n - 4), max = rows[0].h;
+      let cum = 0, pts = [];
+      const bars = rows.map((r, i) => {
+        const x = pad + i * ((W - pad * 2) / n) + 2, bh = Math.max(2, r.h / max * (H - 22));
+        cum += r.h; pts.push(`${(x + bw / 2).toFixed(1)},${(H - 4 - cum / total * (H - 22)).toFixed(1)}`);
+        return `<rect x="${x.toFixed(1)}" y="${(H - 4 - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${i < Math.max(1, Math.ceil(n * 0.2)) ? '#fb7185' : brColor(r.p)}" opacity="${i < 3 ? 1 : 0.75}"/>`;
+      }).join('');
+      chart.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:180px"><line x1="0" y1="${H - 4}" x2="${W}" y2="${H - 4}" stroke="rgba(255,255,255,.12)"/>${bars}<polyline points="${pts.join(' ')}" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg>`;
+      let acc = 0, k = 0; while (k < rows.length && acc / total < 0.8) { acc += rows[k].h; k++; }
+      document.getElementById('ta-insight').innerHTML = `· <b>${k} / ${n}</b> ${L('projects', 'project')} = <b>${Math.round(acc / total * 100)}%</b> ${L('of your time', 'ng oras mo')} · ${fmtHours(total * 3600000)} ${L('total', 'kabuuan')}`;
+      document.getElementById('ta-legend').innerHTML = rows.slice(0, 6).map((r, i) => `<div class="ta-row"><i style="background:${i < Math.max(1, Math.ceil(n * 0.2)) ? '#fb7185' : brColor(r.p)}"></i><span class="nm" data-noi18n>${escapeHtml(r.p.name)}</span><b>${fmtHours(r.h * 3600000)}</b><span class="text-zinc-500">${Math.round(r.h / total * 100)}%</span></div>`).join('');
+    }
+
+    // ---------- Live ticker ----------
+    function activityStreak() {
+      const days = new Set();
+      const add = t => { if (t) days.add(ymd(new Date(t))); };
+      projects.forEach(p => { (p.timeLog || []).forEach(s => add(s.end || s.start)); (p.worklog || []).forEach(w => add(w.t)); });
+      (pulseLogs || []).forEach(l => add(l.t));
+      let n = 0; const d = new Date();
+      if (!days.has(ymd(d))) d.setDate(d.getDate() - 1);
+      while (days.has(ymd(d))) { n++; d.setDate(d.getDate() - 1); }
+      return n;
+    }
+    function renderTicker() {
+      const el = document.getElementById('tk-track');
+      if (!el) return;
+      const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+      const today = projects.reduce((h, p) => h + hoursInRange(p, t0.getTime(), Date.now()), 0);
+      const week = projects.reduce((h, p) => h + hoursInRange(p, Date.now() - 7 * DAY, Date.now()), 0);
+      const done = projects.filter(p => p.status === 'Completed').length;
+      const subs = projects.reduce((n, p) => n + (p.subtasks || []).length, 0), sd = projects.reduce((n, p) => n + (p.subtasks || []).filter(s => s.done).length, 0);
+      const over = projects.filter(p => p.date && p.status !== 'Completed' && daysLeft(p.date) < 0).length;
+      const next = projects.filter(p => p.date && p.status !== 'Completed' && daysLeft(p.date) >= 0).sort((a, b) => a.date.localeCompare(b.date))[0];
+      const run = projects.find(p => p.timerStart);
+      const top = brTasks()[0];
+      const items = [
+        [L('DONE', 'TAPOS'), `${done}/${projects.length}`, '#34d399'],
+        [L('STEPS', 'HAKBANG'), `${sd}/${subs}`, '#a78bfa'],
+        [L('TODAY', 'NGAYON'), fmtHours(today * 3600000), '#38bdf8'],
+        [L('WEEK', 'LINGGO'), fmtHours(week * 3600000), '#38bdf8'],
+        [L('OVERDUE', 'LAMPAS'), over, over ? '#fb7185' : '#a8a29e'],
+        [L('STREAK', 'STREAK'), `${activityStreak()}${L('d', ' araw')} 🔥`, '#fbbf24'],
+        [L('NEXT', 'SUSUNOD'), next ? `${next.name.slice(0, 22)} · ${daysLeft(next.date)}${L('d', ' araw')}` : '—', '#f5b544'],
+        [L('TOP TASK', 'UNAHIN'), top ? `${top.text.slice(0, 26)} (${top.score})` : '—', '#fb923c'],
+        [L('TIMER', 'TIMER'), run ? `${run.name.slice(0, 18)} ${fmtClock(projectTimeMs(run))}` : L('off', 'off'), run ? '#fb7185' : '#a8a29e'],
+        ['AI', aiCfg.key ? L('on', 'on') : L('off', 'off'), aiCfg.key ? '#34d399' : '#a8a29e'],
+        ['HUB', hubReady() ? L('on', 'on') : L('off', 'off'), hubReady() ? '#34d399' : '#a8a29e']
+      ];
+      const html = items.map(([k, v, c]) => `<span class="tk-item">${k} <b style="color:${c}" data-noi18n>${escapeHtml(String(v))}</b></span>`).join('');
+      el.innerHTML = html + html;
+    }
+    setInterval(() => { renderTicker(); if (currentTab === 'brain') { renderAutopsy(); } }, 30000);
 
 
     // Initialize App & Auto-Reconnect Cloud Sync
