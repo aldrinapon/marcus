@@ -498,39 +498,9 @@
 
     <!-- VIEW 3: KANBAN BOARD VIEW -->
     <section id="view-board" class="hidden">
-      <div class="flex gap-4 overflow-x-auto pb-4 no-scrollbar snap-x">
-        <div class="min-w-[265px] w-full max-w-xs shrink-0 snap-start glass-card bg-white/60 dark:bg-zinc-900/50 border border-zinc-200/70 dark:border-white/10 rounded-2xl p-3">
-          <div class="flex items-center justify-between mb-3 px-1">
-            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Pending</span>
-            <span id="kb-count-pending" class="text-xs font-bold bg-amber-500/15 text-amber-400 px-2 py-0.5 rounded-full">0</span>
-          </div>
-          <div id="kb-col-pending" class="space-y-2.5"></div>
-        </div>
-
-        <div class="min-w-[265px] w-full max-w-xs shrink-0 snap-start glass-card bg-white/60 dark:bg-zinc-900/50 border border-zinc-200/70 dark:border-white/10 rounded-2xl p-3">
-          <div class="flex items-center justify-between mb-3 px-1">
-            <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">In Progress</span>
-            <span id="kb-count-progress" class="text-xs font-bold bg-cyan-500/15 text-cyan-400 px-2 py-0.5 rounded-full">0</span>
-          </div>
-          <div id="kb-col-progress" class="space-y-2.5"></div>
-        </div>
-
-        <div class="min-w-[265px] w-full max-w-xs shrink-0 snap-start glass-card bg-white/60 dark:bg-zinc-900/50 border border-zinc-200/70 dark:border-white/10 rounded-2xl p-3">
-          <div class="flex items-center justify-between mb-3 px-1">
-            <span class="text-xs font-bold uppercase tracking-wider text-purple-400">For Review</span>
-            <span id="kb-count-review" class="text-xs font-bold bg-purple-500/15 text-purple-400 px-2 py-0.5 rounded-full">0</span>
-          </div>
-          <div id="kb-col-review" class="space-y-2.5"></div>
-        </div>
-
-        <div class="min-w-[265px] w-full max-w-xs shrink-0 snap-start glass-card bg-white/60 dark:bg-zinc-900/50 border border-zinc-200/70 dark:border-white/10 rounded-2xl p-3">
-          <div class="flex items-center justify-between mb-3 px-1">
-            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Completed</span>
-            <span id="kb-count-completed" class="text-xs font-bold bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full">0</span>
-          </div>
-          <div id="kb-col-completed" class="space-y-2.5"></div>
-        </div>
-      </div>
+      <div class="flex lg:hidden items-center gap-2 mb-3 overflow-x-auto no-scrollbar" id="kb-chips"></div>
+      <div id="kb-board" class="flex gap-3 overflow-x-auto pb-4 no-scrollbar snap-x snap-mandatory lg:grid lg:grid-cols-4 lg:overflow-visible"></div>
+      <p class="text-[10px] text-zinc-500 text-center mt-1">Drag a card to another column (hold on phone) · or use ‹ › · tap a card to edit</p>
     </section>
 
     <!-- VIEW 5: CALENDAR -->
@@ -2859,6 +2829,7 @@
       document.getElementById('view-list').classList.toggle('hidden', tab !== 'list');
       document.getElementById('view-molecule').classList.toggle('hidden', tab !== 'molecule');
       document.getElementById('view-board').classList.toggle('hidden', tab !== 'board');
+      if (tab === 'board') setTimeout(() => { const first = KB_COLS.findIndex(c => projects.some(p => p.status === c.st)); const b = document.getElementById('kb-board'); if (b && first > 0 && b.scrollLeft < 5 && window.innerWidth < 1024) { const el = document.getElementById('kb-col-' + first); if (el) b.scrollLeft = el.offsetLeft - 12; } }, 60);
       document.getElementById('view-settings').classList.toggle('hidden', tab !== 'settings');
       document.getElementById('view-calendar').classList.toggle('hidden', tab !== 'calendar');
       document.getElementById('view-brain').classList.toggle('hidden', tab !== 'brain');
@@ -2969,14 +2940,205 @@
       }
     }
 
-    function deleteProject(id) {
-      if (confirm('Burahin ang project atom na ito?')) {
-        const gone = projects.find(p => p.id === id);
-        if (gone) pulseLog('delete', gone.name);
-        markDeleted([id]);
-        projects = projects.filter(p => p.id !== id);
-        save();
+
+    // ---------- KANBAN ----------
+    const KB_COLS = [
+      { st: 'Pending', label: 'Pending', fil: 'Naghihintay', c: '#fbbf24' },
+      { st: 'In Progress', label: 'In Progress', fil: 'Ginagawa', c: '#22d3ee' },
+      { st: 'For Review', label: 'For Review', fil: 'Ire-review', c: '#c084fc' },
+      { st: 'Completed', label: 'Completed', fil: 'Tapos na', c: '#34d399' }
+    ];
+    const KB_PRI = { Urgent: 0, High: 1, Medium: 2, Low: 3 };
+    function kbSort(a, b) {
+      const pa = KB_PRI[a.priority] ?? 2, pb = KB_PRI[b.priority] ?? 2;
+      if (pa !== pb) return pa - pb;
+      const da = a.date ? daysLeft(a.date) : 1e6, db = b.date ? daysLeft(b.date) : 1e6;
+      if (da !== db) return da - db;
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    }
+    function kbDue(p) {
+      if (!p.date || p.status === 'Completed') return '';
+      const d = daysLeft(p.date);
+      const [txt, cls] = d < 0 ? [L(`${-d}d overdue`, `${-d}a lampas`), 'bg-rose-500/20 text-rose-300']
+        : d === 0 ? [L('Due today', 'Ngayon'), 'bg-amber-500/20 text-amber-300']
+        : d <= 3 ? [L(`${d}d left`, `${d}a na lang`), 'bg-amber-500/10 text-amber-300']
+        : [p.date, 'bg-white/5 text-zinc-400'];
+      return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${cls}">📅 ${escapeHtml(txt)}</span>`;
+    }
+    function kbCard(p, ci) {
+      const subs = Array.isArray(p.subtasks) ? p.subtasks : [];
+      const doneN = subs.filter(x => x.done).length;
+      const prog = p.progress ?? 0;
+      const col = KB_COLS[ci].c;
+      return `<div class="kb-card glass-card bg-white/90 dark:bg-zinc-900/85 border border-zinc-200/80 dark:border-white/10 rounded-xl shadow-sm select-none" data-id="${p.id}" style="border-left:3px solid ${col}">
+        <div class="p-3 pb-2 cursor-pointer" onclick="kbOpen(event,'${p.id}')">
+          <div class="flex justify-between items-center gap-2 mb-1.5">
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${priorityBadge(p.priority)}">${escapeHtml(p.priority || 'Medium')}</span>
+            <span class="flex items-center gap-1">${p.repo ? '<span title="GitHub">🐙</span>' : ''}${p.drive ? '<span title="Drive">📁</span>' : ''}<span class="text-[10px] font-bold" style="color:${col}">${prog}%</span></span>
+          </div>
+          <p class="text-[13px] font-bold leading-snug" data-noi18n>${escapeHtml(p.name)}</p>
+          ${p.category ? `<span class="inline-block text-[10px] text-zinc-400 mt-0.5" data-noi18n>${escapeHtml(p.category)}</span>` : ''}
+          <div class="h-1 rounded-full bg-zinc-200 dark:bg-white/10 mt-2 overflow-hidden"><div class="h-full rounded-full" style="width:${prog}%;background:${col}"></div></div>
+          <div class="flex flex-wrap items-center gap-1.5 mt-2">
+            ${kbDue(p)}
+            ${subs.length ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/5 text-zinc-400">☑ ${doneN}/${subs.length}</span>` : ''}
+            ${(p.timerStart || projectTimeMs(p) > 0) ? `<span class="text-[10px] font-bold ${p.timerStart ? 'text-rose-400' : 'text-zinc-400'}">⏱ <span data-timer="${p.id}">${timerLabel(p)}</span></span>` : ''}
+          </div>
+        </div>
+        <div class="flex items-center border-t border-zinc-200/70 dark:border-white/5 text-zinc-400">
+          <button class="kb-btn flex-1 py-2 text-sm disabled:opacity-20" ${ci === 0 ? 'disabled' : ''} onclick="kbMove(event,'${p.id}',-1)" aria-label="Move left">‹</button>
+          <button class="kb-btn flex-1 py-2 text-[11px] font-bold hover:text-cyan-300" onclick="kbTimer(event,'${p.id}')">${p.timerStart ? '⏹' : '▶'}</button>
+          <button class="kb-btn flex-1 py-2 text-[11px] font-bold hover:text-rose-400" onclick="event.stopPropagation();deleteProject('${p.id}')" aria-label="Delete">🗑</button>
+          <button class="kb-btn flex-1 py-2 text-sm disabled:opacity-20" ${ci === 3 ? 'disabled' : ''} onclick="kbMove(event,'${p.id}',1)" aria-label="Move right">›</button>
+        </div>
+      </div>`;
+    }
+    function renderKanban(q = '') {
+      const board = document.getElementById('kb-board'); if (!board) return;
+      const keep = board.scrollLeft;
+      const match = p => !q || [p.name, p.category, p.notes].some(v => String(v || '').toLowerCase().includes(q));
+      board.innerHTML = KB_COLS.map((c, ci) => {
+        const items = projects.filter(p => p.status === c.st && match(p)).sort(kbSort);
+        return `<div class="kb-col min-w-[86%] sm:min-w-[300px] lg:min-w-0 shrink-0 snap-center glass-card bg-white/60 dark:bg-zinc-900/50 border border-zinc-200/70 dark:border-white/10 rounded-2xl p-2.5 flex flex-col" data-st="${c.st}" id="kb-col-${ci}">
+          <div class="flex items-center justify-between mb-2.5 px-1">
+            <span class="text-xs font-bold uppercase tracking-wider" style="color:${c.c}">${L(c.label, c.fil)}</span>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full" style="color:${c.c};background:${c.c}22">${items.length}</span>
+          </div>
+          <div class="kb-drop space-y-2.5 flex-1 min-h-[90px] rounded-xl transition-colors">${items.map(p => kbCard(p, ci)).join('') || `<div class="text-[11px] text-zinc-500 text-center border border-dashed border-white/10 rounded-xl py-6">${L('Drop a card here', 'Ilagay dito ang card')}</div>`}</div>
+          <button onclick="kbAdd('${c.st}')" class="mt-2 text-[11px] font-bold text-zinc-400 hover:text-white py-1.5 rounded-lg border border-dashed border-white/10">+ ${L('Add', 'Dagdag')}</button>
+        </div>`;
+      }).join('');
+      board.scrollLeft = keep;
+      const chips = document.getElementById('kb-chips');
+      if (chips) chips.innerHTML = KB_COLS.map((c, ci) => {
+        const n = projects.filter(p => p.status === c.st && match(p)).length;
+        return `<button onclick="kbJump(${ci})" class="shrink-0 text-[11px] font-bold px-3 py-1.5 rounded-full border border-white/10 bg-white/5" style="color:${c.c}">${L(c.label, c.fil)} · ${n}</button>`;
+      }).join('');
+    }
+    function kbJump(ci) { const el = document.getElementById('kb-col-' + ci); if (el) el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }
+    function kbOpen(e, id) { if (kbDrag.justDropped) return; openModal(id); }
+    function kbMove(e, id, dir) {
+      e.stopPropagation();
+      const p = projects.find(x => x.id === id); if (!p) return;
+      const i = KB_COLS.findIndex(c => c.st === p.status);
+      const j = Math.max(0, Math.min(3, i + dir));
+      if (j !== i) { quickStatusChange(id, KB_COLS[j].st); showToast(`${p.name} → ${L(KB_COLS[j].label, KB_COLS[j].fil)}`); }
+    }
+    function kbTimer(e, id) { e.stopPropagation(); if (typeof toggleTimer === 'function') toggleTimer(id); }
+    function kbAdd(st) {
+      if (typeof openModal === 'function') openModal();
+      setTimeout(() => { const s = document.getElementById('project-status'); if (s) s.value = st; }, 30);
+    }
+    // drag & drop (mouse: drag; touch: hold ~0.3s then drag)
+    const kbDrag = { el: null, ghost: null, id: null, sx: 0, sy: 0, timer: null, active: false, justDropped: false, over: null };
+    function kbColAt(x, y) {
+      const els = document.elementsFromPoint(x, y);
+      const col = els.find(e => e.classList && e.classList.contains('kb-col'));
+      return col || null;
+    }
+    function kbStart(x, y) {
+      const r = kbDrag.el.getBoundingClientRect();
+      const g = kbDrag.el.cloneNode(true);
+      Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', zIndex: 9999, pointerEvents: 'none', transform: 'rotate(2deg) scale(1.03)', boxShadow: '0 18px 40px rgba(0,0,0,.45)', opacity: '0.95' });
+      document.body.appendChild(g);
+      kbDrag.ghost = g; kbDrag.dx = x - r.left; kbDrag.dy = y - r.top; kbDrag.active = true;
+      kbDrag.el.style.opacity = '0.35';
+      if (navigator.vibrate) navigator.vibrate(15);
+    }
+    function kbEnd(commit) {
+      clearTimeout(kbDrag.timer);
+      if (kbDrag.active) {
+        const target = kbDrag.over && kbDrag.over.dataset.st;
+        kbDrag.ghost && kbDrag.ghost.remove();
+        if (kbDrag.el) kbDrag.el.style.opacity = '';
+        document.querySelectorAll('.kb-col').forEach(c => c.style.outline = '');
+        kbDrag.justDropped = true; setTimeout(() => kbDrag.justDropped = false, 250);
+        if (commit && target) {
+          const p = projects.find(x => x.id === kbDrag.id);
+          if (p && p.status !== target) { quickStatusChange(p.id, target); const c = KB_COLS.find(c => c.st === target); showToast(`${p.name} → ${L(c.label, c.fil)}`); }
+        }
       }
+      Object.assign(kbDrag, { el: null, ghost: null, id: null, active: false, over: null, timer: null });
+    }
+    document.addEventListener('pointerdown', e => {
+      const card = e.target.closest && e.target.closest('.kb-card');
+      if (!card || e.target.closest('.kb-btn') || e.button > 0) return;
+      kbDrag.el = card; kbDrag.id = card.dataset.id; kbDrag.sx = e.clientX; kbDrag.sy = e.clientY; kbDrag.touch = e.pointerType !== 'mouse';
+      if (kbDrag.touch) kbDrag.timer = setTimeout(() => { if (kbDrag.el) kbStart(kbDrag.sx, kbDrag.sy); }, 300);
+    });
+    document.addEventListener('pointermove', e => {
+      if (!kbDrag.el) return;
+      const moved = Math.hypot(e.clientX - kbDrag.sx, e.clientY - kbDrag.sy);
+      if (!kbDrag.active) {
+        if (kbDrag.touch) { if (moved > 10) { clearTimeout(kbDrag.timer); kbDrag.el = null; } return; }   // a scroll, not a drag
+        if (moved > 6) kbStart(kbDrag.sx, kbDrag.sy); else return;
+      }
+      e.preventDefault();
+      kbDrag.ghost.style.left = (e.clientX - kbDrag.dx) + 'px';
+      kbDrag.ghost.style.top = (e.clientY - kbDrag.dy) + 'px';
+      const col = kbColAt(e.clientX, e.clientY);
+      if (col !== kbDrag.over) {
+        document.querySelectorAll('.kb-col').forEach(c => c.style.outline = '');
+        if (col) col.style.outline = '2px solid ' + (KB_COLS.find(c => c.st === col.dataset.st) || {}).c;
+        kbDrag.over = col;
+      }
+      const board = document.getElementById('kb-board');   // auto-scroll near edges
+      if (board) { const r = board.getBoundingClientRect(); if (e.clientX > r.right - 40) board.scrollLeft += 12; else if (e.clientX < r.left + 40) board.scrollLeft -= 12; }
+    }, { passive: false });
+    document.addEventListener('pointerup', () => kbEnd(true));
+    document.addEventListener('pointercancel', () => kbEnd(false));
+    document.addEventListener('touchmove', e => { if (kbDrag.active) e.preventDefault(); }, { passive: false });
+    document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.kb-card')) e.preventDefault(); });
+
+    // ---------- in-app confirm (works in iPhone home-screen apps) ----------
+    function confirmSheet(title, body, okLabel, danger = true) {
+      return new Promise(res => {
+        const w = document.createElement('div');
+        w.className = 'fixed inset-0 z-[10000] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-3';
+        w.innerHTML = `<div class="w-full max-w-sm rounded-3xl bg-zinc-900 border border-white/10 p-5 shadow-2xl">
+            <h3 class="text-base font-extrabold text-white"></h3>
+            <p class="text-xs text-zinc-400 mt-1.5" data-noi18n></p>
+            <div class="grid grid-cols-2 gap-2 mt-5">
+              <button data-a="no" class="py-3 rounded-2xl bg-white/10 text-white text-sm font-bold">${L('Cancel', 'Huwag')}</button>
+              <button data-a="ok" class="py-3 rounded-2xl text-white text-sm font-bold ${danger ? 'bg-rose-600' : 'accent-gradient'}"></button>
+            </div></div>`;
+        w.querySelector('h3').textContent = title; w.querySelector('p').textContent = body; w.querySelector('[data-a=ok]').textContent = okLabel;
+        const done = v => { w.remove(); res(v); };
+        w.addEventListener('click', e => { const a = e.target.dataset && e.target.dataset.a; if (a) done(a === 'ok'); else if (e.target === w) done(false); });
+        document.body.appendChild(w);
+      });
+    }
+
+    let lastDeleted = null;
+    async function deleteProject(id) {
+      const gone = projects.find(p => p.id === id);
+      if (!gone) return;
+      const ok = await confirmSheet(L('Delete this project?', 'Burahin ang project na ito?'), gone.name, L('Delete', 'Burahin'));
+      if (!ok) return;
+      pulseLog('delete', gone.name);
+      markDeleted([id]);
+      lastDeleted = JSON.parse(JSON.stringify(gone));
+      projects = projects.filter(p => p.id !== id);
+      save();
+      if (typeof hubReady === 'function' && hubReady() && typeof cloudSchedulePush === 'function') cloudSchedulePush(150);
+      showUndo(L(`Deleted “${gone.name}”`, `Nabura ang “${gone.name}”`));
+    }
+    function undoDelete() {
+      if (!lastDeleted) return;
+      const p = lastDeleted; lastDeleted = null;
+      p.id = String(p.id).replace(/-r[0-9a-z]+$/, '') + '-r' + Date.now().toString(36);   // fresh id: the old one stays deleted on every device
+      p.updatedAt = Date.now(); projects.push(p); save();
+      if (typeof hubReady === 'function' && hubReady()) cloudSchedulePush(150);
+      document.getElementById('undo-bar')?.remove();
+      showToast(L('Restored', 'Naibalik'));
+    }
+    function showUndo(msg) {
+      document.getElementById('undo-bar')?.remove();
+      const b = document.createElement('div'); b.id = 'undo-bar';
+      b.className = 'fixed left-1/2 -translate-x-1/2 bottom-24 z-[9000] flex items-center gap-3 bg-zinc-900 border border-white/10 text-white text-xs font-bold rounded-2xl pl-4 pr-2 py-2 shadow-2xl';
+      b.innerHTML = '<span data-noi18n></span><button class="px-3 py-1.5 rounded-xl bg-white/10 text-cyan-300">' + L('Undo', 'Ibalik') + '</button>';
+      b.querySelector('span').textContent = msg; b.querySelector('button').onclick = undoDelete;
+      document.body.appendChild(b); setTimeout(() => b.remove(), 6000);
     }
 
     function render() {
@@ -3051,7 +3213,7 @@
               </div>
               <div class="flex items-center gap-1">
                 <button onclick="openModal('${p.id}')" class="p-1 text-zinc-400 hover:text-cyan-400 text-xs font-semibold">Edit</button>
-                <button onclick="deleteProject('${p.id}')" class="p-1 text-zinc-400 hover:text-rose-400 text-xs font-semibold">Del</button>
+                <button onclick="deleteProject('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 text-xs font-bold">🗑 Del</button>
               </div>
             </div>
 
@@ -3089,31 +3251,7 @@
         </div>`;
       }).join('');
 
-      const cols = {
-        'Pending': document.getElementById('kb-col-pending'),
-        'In Progress': document.getElementById('kb-col-progress'),
-        'For Review': document.getElementById('kb-col-review'),
-        'Completed': document.getElementById('kb-col-completed')
-      };
-      Object.keys(cols).forEach(status => {
-        const items = projects.filter(p => p.status === status && p.name.toLowerCase().includes(q));
-        cols[status].innerHTML = items.map(p => `
-          <div onclick="openModal('${p.id}')" class="glass-card bg-white/90 dark:bg-zinc-900/85 border border-zinc-200/80 dark:border-white/10 p-3 rounded-xl shadow-sm cursor-pointer hover:border-cyan-400/50 transition">
-            <div class="flex justify-between items-center mb-1.5">
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${priorityBadge(p.priority)}">${escapeHtml(p.priority)}</span>
-              <span class="text-[10px] font-bold text-cyan-400">${p.progress ?? 0}%</span>
-            </div>
-            <p class="text-xs font-bold leading-snug">${escapeHtml(p.name)}</p>
-            ${p.category ? `<span class="inline-block text-[10px] text-zinc-400 mt-1">${escapeHtml(p.category)}</span>` : ''}
-            ${(p.timerStart || projectTimeMs(p) > 0) ? `<span class="block text-[10px] font-bold mt-1 ${p.timerStart ? 'text-rose-400' : 'text-zinc-400'}">⏱ <span data-timer="${p.id}">${timerLabel(p)}</span></span>` : ''}
-          </div>
-        `).join('');
-      });
-
-      document.getElementById('kb-count-pending').textContent = projects.filter(p => p.status === 'Pending').length;
-      document.getElementById('kb-count-progress').textContent = projects.filter(p => p.status === 'In Progress').length;
-      document.getElementById('kb-count-review').textContent = projects.filter(p => p.status === 'For Review').length;
-      document.getElementById('kb-count-completed').textContent = projects.filter(p => p.status === 'Completed').length;
+      renderKanban(q);
       renderDueBanner();
       if (currentTab === 'calendar') renderCalendar();
       if (currentTab === 'settings') { renderRemindCard(); renderAiSettings(); }
@@ -4748,13 +4886,13 @@ create policy hub_state_update on public.hub_state for update to anon, authentic
       Object.entries(remoteTombs || {}).forEach(([id, t]) => { if (!tombs[id] || tombs[id] < t) tombs[id] = t; });
       const byId = new Map(projects.map(p => [p.id, p]));
       (remote || []).forEach(r => {
-        if (tombs[r.id] && tombs[r.id] >= (r.updatedAt || 0)) return;
+        if (tombs[r.id]) return;
         const l = byId.get(r.id);
         if (!l) { projects.push(r); byId.set(r.id, r); changed = true; }
         else if ((r.updatedAt || 0) > (l.updatedAt || 0)) { Object.keys(l).forEach(k => delete l[k]); Object.assign(l, r); changed = true; }
       });
       const before = projects.length;
-      projects = projects.filter(p => !(tombs[p.id] && tombs[p.id] >= (p.updatedAt || 0)));
+      projects = projects.filter(p => !tombs[p.id]);
       if (projects.length !== before) changed = true;
       localStorage.setItem('marcus_tomb', JSON.stringify(tombs));
       projects.forEach(p => _projSig.set(p.id, _sig(p)));
