@@ -909,7 +909,8 @@
     // =========================================================================
     // 0. LANGUAGE (English / Filipino)
     // =========================================================================
-    let LANG = localStorage.getItem('marcus_lang') === 'fil' ? 'fil' : 'en';
+    if (!localStorage.getItem('marcus_en_default')) { localStorage.setItem('marcus_lang', 'en'); localStorage.setItem('marcus_en_default', '1'); }
+let LANG = localStorage.getItem('marcus_lang') === 'fil' ? 'fil' : 'en';
     const L = (en, fil) => (LANG === 'fil' ? fil : en);
     const LOC = () => (LANG === 'fil' ? 'fil-PH' : 'en-US');
 
